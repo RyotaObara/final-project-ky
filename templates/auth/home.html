@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}ホーム - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">ようこそ、{{ user.name }}さん</h1>
+    <p style="color: #7f8c8d; margin-bottom: 2rem;">
+        ロール: {{ role.role_name }}
+    </p>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-top: 2rem;">
+        {% if role.role_name == 'WORKER' %}
+            <a href="#" class="card" style="text-decoration: none; color: inherit; transition: transform 0.2s;">
+                <h3 style="margin-bottom: 0.5rem; color: #3498db;">クイズ開始</h3>
+                <p style="color: #7f8c8d;">写真をアップロードしてクイズを開始</p>
+            </a>
+            <a href="#" class="card" style="text-decoration: none; color: inherit; transition: transform 0.2s;">
+                <h3 style="margin-bottom: 0.5rem; color: #3498db;">学習履歴</h3>
+                <p style="color: #7f8c8d;">過去の学習履歴を確認</p>
+            </a>
+            <a href="#" class="card" style="text-decoration: none; color: inherit; transition: transform 0.2s;">
+                <h3 style="margin-bottom: 0.5rem; color: #3498db;">ポイント・ランキング</h3>
+                <p style="color: #7f8c8d;">ポイントとランキングを確認</p>
+            </a>
+            <a href="#" class="card" style="text-decoration: none; color: inherit; transition: transform 0.2s;">
+                <h3 style="margin-bottom: 0.5rem; color: #3498db;">通知</h3>
+                <p style="color: #7f8c8d;">通知・リマインダーを確認</p>
+            </a>
+        {% elif role.role_name == 'TEAM_LEADER' %}
+            <a href="#" class="card" style="text-decoration: none; color: inherit; transition: transform 0.2s;">
+                <h3 style="margin-bottom: 0.5rem; color: #3498db;">班ダッシュボード</h3>
+                <p style="color: #7f8c8d;">班員の進捗を確認</p>
+            </a>
+            <a href="#" class="card" style="text-decoration: none; color: inherit; transition: transform 0.2s;">
+                <h3 style="margin-bottom: 0.5rem; color: #3498db;">リマインダー送信</h3>
+                <p style="color: #7f8c8d;">班員にリマインダーを送信</p>
+            </a>
+        {% elif role.role_name == 'SITE_MANAGER' %}
+            <a href="#" class="card" style="text-decoration: none; color: inherit; transition: transform 0.2s;">
+                <h3 style="margin-bottom: 0.5rem; color: #3498db;">セッション管理</h3>
+                <p style="color: #7f8c8d;">クイズセッションを管理</p>
+            </a>
+            <a href="#" class="card" style="text-decoration: none; color: inherit; transition: transform 0.2s;">
+                <h3 style="margin-bottom: 0.5rem; color: #3498db;">承認管理</h3>
+                <p style="color: #7f8c8d;">セッションの承認</p>
+            </a>
+            <a href="#" class="card" style="text-decoration: none; color: inherit; transition: transform 0.2s;">
+                <h3 style="margin-bottom: 0.5rem; color: #3498db;">レポート生成</h3>
+                <p style="color: #7f8c8d;">レポート・エビデンスを生成</p>
+            </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

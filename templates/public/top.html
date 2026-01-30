@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}トップ - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 4rem auto; text-align: center;">
+    <h1 style="margin-bottom: 2rem; color: #2c3e50;">KY-Boost（仮）</h1>
+    <p style="margin-bottom: 3rem; color: #7f8c8d; font-size: 1.1rem;">
+        現場を強くする安全教育・防衛アプリ
+    </p>
+    
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+        <a href="{{ url_for('public.login_qr') }}" class="btn" style="width: 100%;">
+            QRコードでログイン
+        </a>
+        <a href="{{ url_for('public.login_pin') }}" class="btn btn-secondary" style="width: 100%;">
+            PINコードでログイン
+        </a>
+    </div>
+    
+    <div style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #eee;">
+        <p style="color: #7f8c8d; font-size: 0.9rem;">
+            <a href="#" style="color: #3498db; text-decoration: none;">利用規約</a> | 
+            <a href="#" style="color: #3498db; text-decoration: none;">プライバシーポリシー</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
+

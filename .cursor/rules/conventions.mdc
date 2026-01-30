@@ -1,0 +1,468 @@
+---
+alwaysApply: true
+---
+
+# Flaskプロジェクト規約：KY-Boost（仮）
+
+## 命名規則
+
+### 変数名
+- **規則**: `snake_case`
+- **例**: `user_id`, `quiz_session`, `answer_time`
+
+### 関数名
+- **規則**: `snake_case`
+- **例**: `get_user_by_id()`, `generate_quiz()`, `validate_answer()`
+
+### クラス名
+- **規則**: `PascalCase`
+- **例**: `User`, `QuizSession`, `Answer`, `QuizService`
+
+### 定数名
+- **規則**: `UPPER_SNAKE_CASE`
+- **例**: `MAX_FILE_SIZE`, `DEFAULT_TIMEOUT`, `SESSION_EXPIRY_MINUTES`
+
+### ファイル名
+- **規則**: `snake_case`
+- **例**: `auth.py`, `quiz_service.py`, `user_model.py`
+
+---
+
+## ファイル構成ルール
+
+### ディレクトリ構造
+
+```
+ky_boost_project/
+├── app.py                 # アプリケーションエントリーポイント
+├── config.py              # 設定ファイル
+├── requirements.txt       # 依存パッケージ
+├── models/                # データベースモデル
+│   ├── __init__.py
+│   ├── user.py           # User, Role, Team, Site
+│   ├── quiz.py           # QuizTemplate, QuestionTemplate, GeneratedQuiz, Question
+│   ├── session.py        # QuizSession, SessionProgress
+│   └── ...
+├── routes/                # ルートファイル
+│   ├── __init__.py
+│   ├── auth.py           # 認証関連ルート
+│   ├── worker.py         # 現場作業員向けルート
+│   ├── leader.py         # 班長向けルート
+│   └── supervisor.py     # 現場監督向けルート
+├── forms/                 # フォームファイル
+│   ├── __init__.py
+│   ├── auth_forms.py     # 認証フォーム
+│   ├── quiz_forms.py     # クイズフォーム
+│   └── session_forms.py  # セッションフォーム
+├── templates/            # テンプレートファイル（機能ごとにサブディレクトリ）
+│   ├── base.html
+│   ├── public/           # 公開ページ
+│   ├── auth/             # 認証関連
+│   ├── worker/           # 現場作業員向け
+│   ├── leader/           # 班長向け
+│   └── supervisor/       # 現場監督向け
+├── static/                # 静的ファイル
+│   ├── css/
+│   ├── js/
+│   ├── images/           # バッジアイコン等
+│   └── uploads/          # 現場写真アップロード先
+├── utils/                 # ユーティリティファイル
+│   ├── __init__.py
+│   ├── validators.py     # バリデーション関数
+│   └── helpers.py        # ヘルパー関数
+├── services/              # ビジネスロジック
+│   ├── __init__.py
+│   ├── ai_service.py     # AI画像認識・クイズ生成
+│   ├── quiz_service.py   # クイズビジネスロジック
+│   └── ...
+├── seeds/                 # シーダーファイル
+│   ├── master_data.py    # マスタデータ
+│   └── test_data.py      # テストデータ
+└── tests/                 # テストコード
+    ├── unit/
+    ├── integration/
+    └── e2e/
+```
+
+### 各ディレクトリの役割
+
+#### models/
+- データベースモデル定義（PeeWee）
+- 1ファイルに1つの主要モデルまたは関連モデル群を定義
+- 例: `user.py` → User, Role, Team, Site
+
+#### routes/
+- ルーティング定義
+- 機能ごとまたはロールごとにファイルを分割
+- 例: `auth.py` → 認証関連、`worker.py` → 現場作業員向け
+
+#### forms/
+- Flask-WTFフォーム定義
+- 機能ごとにファイルを分割
+- 例: `auth_forms.py` → ログインフォーム、登録フォーム
+
+#### templates/
+- Jinja2テンプレート
+- 機能ごとにサブディレクトリを作成
+- ベーステンプレートは `base.html`
+
+#### static/
+- CSS、JavaScript、画像などの静的ファイル
+- `uploads/` はアップロードファイルの保存先
+
+#### utils/
+- 共通ユーティリティ関数
+- バリデーション、ヘルパー関数など
+
+#### services/
+- ビジネスロジック
+- モデルとルートの間の処理を実装
+
+#### seeds/
+- データベースシーダー
+- マスタデータ、テストデータの投入
+
+---
+
+## インポート順序
+
+### ルール
+1. **標準ライブラリ**
+2. **サードパーティライブラリ**
+3. **ローカルモジュール**
+
+各セクションは空行で区切る
+
+### 例
+
+```python
+# 標準ライブラリ
+import os
+from datetime import datetime
+from typing import Optional
+
+# サードパーティライブラリ
+from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask_login import login_required, current_user
+from peewee import DoesNotExist
+
+# ローカルモジュール
+from models.user import User
+from forms.auth_forms import LoginForm
+from services.auth_service import authenticate_user
+from utils.validators import validate_email
+```
+
+---
+
+## コメント規則
+
+### 関数のdocstring
+- すべての関数にはdocstringを記述
+- Google形式またはNumPy形式を推奨
+
+```python
+def generate_quiz_from_photo(photo_path: str, site_id: int) -> dict:
+    """
+    写真からAIクイズを生成する
+    
+    Args:
+        photo_path: 写真ファイルのパス
+        site_id: 現場ID
+    
+    Returns:
+        生成されたクイズ情報の辞書
+    
+    Raises:
+        ValueError: 写真ファイルが無効な場合
+        AIError: AI処理に失敗した場合
+    """
+    pass
+```
+
+### 複雑なロジックのコメント
+- 複雑な処理には説明コメントを追加
+- なぜその処理を行うのかを説明
+
+```python
+# オフライン環境ではローカルDBに保存し、同期フラグを設定
+if not is_online():
+    save_to_local_db(answer_data)
+    set_sync_flag(user_id, True)
+```
+
+### TODOコメント
+- 形式: `# TODO: 説明`
+- 期限や担当者を記載する場合は: `# TODO(担当者名, 期限): 説明`
+
+```python
+# TODO: エラーハンドリングを追加
+# TODO(田中, 2024-12-31): パフォーマンス最適化
+```
+
+---
+
+## その他の規約
+
+### PEP 8準拠
+- Python公式のコーディング規約に準拠
+- リンター（flake8, pylint等）を使用してチェック
+
+### 1行の最大文字数
+- **最大**: 120文字
+- 長い行は適切に改行
+
+```python
+# 良い例
+result = calculate_score(
+    correct_answers=user_answers,
+    total_questions=quiz.total_questions,
+    time_bonus=time_bonus
+)
+
+# 悪い例
+result = calculate_score(correct_answers=user_answers, total_questions=quiz.total_questions, time_bonus=time_bonus)
+```
+
+### インデント
+- **スペース4つ**を使用（タブは使用しない）
+- エディタ設定でタブをスペースに変換する設定を推奨
+
+### 文字列
+- **シングルクォート**を優先
+- 文字列内にシングルクォートが含まれる場合はダブルクォートを使用
+
+```python
+# 良い例
+message = 'クイズが生成されました'
+error_message = "ユーザー'admin'が見つかりません"
+
+# 悪い例
+message = "クイズが生成されました"
+```
+
+### 型ヒント
+- Python 3.9以上を使用する場合は型ヒントを記述
+- 関数の引数と戻り値に型を明記
+
+```python
+def get_user_by_id(user_id: int) -> Optional[User]:
+    """
+    ユーザーIDからユーザーを取得
+    
+    Args:
+        user_id: ユーザーID
+    
+    Returns:
+        Userオブジェクト、存在しない場合はNone
+    """
+    try:
+        return User.get(User.user_id == user_id)
+    except DoesNotExist:
+        return None
+```
+
+### 例外処理
+- 適切な例外をキャッチし、エラーメッセージを明確に
+- ログに記録する
+
+```python
+try:
+    quiz = generate_quiz(photo_path)
+except AIError as e:
+    logger.error(f'AIクイズ生成エラー: {e}')
+    flash('クイズの生成に失敗しました。もう一度お試しください。', 'error')
+    return redirect(url_for('worker.quiz_start'))
+except Exception as e:
+    logger.exception(f'予期しないエラー: {e}')
+    flash('システムエラーが発生しました。', 'error')
+    return redirect(url_for('worker.quiz_start'))
+```
+
+### データベース操作
+- トランザクションを使用
+- エラー時はロールバック
+
+```python
+from peewee import transaction
+
+@transaction.atomic()
+def create_session_with_quizzes(session_data: dict, quiz_ids: list):
+    """
+    セッションとクイズをトランザクション内で作成
+    """
+    session = QuizSession.create(**session_data)
+    for quiz_id in quiz_ids:
+        SessionQuiz.create(session=session, quiz_id=quiz_id)
+    return session
+```
+
+### 環境変数
+- 設定値は環境変数から取得
+- `.env` ファイルを使用（python-dotenv）
+
+```python
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+DATABASE_URL = os.getenv('DATABASE_URL', 'sqlite:///ky_boost.db')
+SECRET_KEY = os.getenv('SECRET_KEY')
+AI_API_KEY = os.getenv('AI_API_KEY')
+```
+
+---
+
+## コード例
+
+### ルートファイルの例
+
+```python
+# 標準ライブラリ
+from datetime import datetime
+from typing import Optional
+
+# サードパーティライブラリ
+from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask_login import login_required, current_user
+
+# ローカルモジュール
+from models.quiz import GeneratedQuiz, Question
+from forms.quiz_forms import QuizAnswerForm
+from services.quiz_service import submit_answer, calculate_score
+from utils.validators import validate_answer_time
+
+worker_bp = Blueprint('worker', __name__, url_prefix='/worker')
+
+
+@worker_bp.route('/quiz/<int:quiz_id>/answer', methods=['GET', 'POST'])
+@login_required
+def quiz_answer(quiz_id: int):
+    """
+    クイズ回答画面
+    
+    Args:
+        quiz_id: クイズID
+    
+    Returns:
+        クイズ回答画面または結果画面へのリダイレクト
+    """
+    try:
+        quiz = GeneratedQuiz.get(GeneratedQuiz.quiz_id == quiz_id)
+        questions = Question.select().where(Question.quiz_id == quiz_id)
+        
+        form = QuizAnswerForm()
+        
+        if form.validate_on_submit():
+            # 回答を保存
+            answer_data = {
+                'user_id': current_user.user_id,
+                'question_id': form.question_id.data,
+                'selected_option': form.selected_option.data,
+                'answer_time': form.answer_time.data
+            }
+            
+            # バリデーション
+            if not validate_answer_time(answer_data['answer_time']):
+                flash('回答時間が無効です。', 'error')
+                return redirect(url_for('worker.quiz_answer', quiz_id=quiz_id))
+            
+            # 回答を保存
+            submit_answer(answer_data)
+            
+            flash('回答を送信しました。', 'success')
+            return redirect(url_for('worker.quiz_result', quiz_id=quiz_id))
+        
+        return render_template(
+            'worker/quiz_answer.html',
+            quiz=quiz,
+            questions=questions,
+            form=form
+        )
+    
+    except GeneratedQuiz.DoesNotExist:
+        flash('クイズが見つかりません。', 'error')
+        return redirect(url_for('worker.quiz_start'))
+```
+
+### モデルファイルの例
+
+```python
+# サードパーティライブラリ
+from peewee import Model, CharField, IntegerField, DateTimeField, ForeignKeyField
+from datetime import datetime
+
+# ローカルモジュール
+from models.base import BaseModel
+from models.user import User
+
+
+class GeneratedQuiz(BaseModel):
+    """
+    生成クイズモデル
+    """
+    quiz_id = IntegerField(primary_key=True)
+    photo_id = ForeignKeyField('Photo', null=True, backref='generated_quizzes')
+    quiz_template_id = ForeignKeyField('QuizTemplate', null=True, backref='generated_quizzes')
+    session_id = ForeignKeyField('QuizSession', null=True, backref='generated_quizzes')
+    title = CharField(max_length=200)
+    generated_at = DateTimeField(default=datetime.now)
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        table_name = 'generated_quizzes'
+        indexes = (
+            (('photo_id',), False),
+            (('quiz_template_id',), False),
+            (('session_id',), False),
+        )
+```
+
+### フォームファイルの例
+
+```python
+# サードパーティライブラリ
+from flask_wtf import FlaskForm
+from wtforms import IntegerField, SelectField, FileField
+from wtforms.validators import DataRequired, NumberRange, FileAllowed
+
+# ローカルモジュール
+from utils.validators import validate_file_size
+
+
+class PhotoUploadForm(FlaskForm):
+    """
+    写真アップロードフォーム
+    """
+    photo = FileField(
+        '写真',
+        validators=[
+            DataRequired(message='写真を選択してください。'),
+            FileAllowed(['jpg', 'jpeg', 'png'], message='JPEGまたはPNG形式のファイルを選択してください。'),
+            validate_file_size(max_size=10 * 1024 * 1024)  # 10MB
+        ]
+    )
+    site_id = SelectField(
+        '現場',
+        coerce=int,
+        validators=[DataRequired(message='現場を選択してください。')]
+    )
+```
+
+---
+
+## チェックリスト
+
+コードレビュー時に確認する項目：
+
+- [ ] 命名規則に準拠しているか（snake_case, PascalCase等）
+- [ ] インポート順序が正しいか（標準→サードパーティ→ローカル）
+- [ ] 関数にdocstringが記述されているか
+- [ ] 1行が120文字以内か
+- [ ] インデントがスペース4つか
+- [ ] 文字列はシングルクォートを使用しているか
+- [ ] 型ヒントが記述されているか（可能な場合）
+- [ ] 例外処理が適切か
+- [ ] トランザクションが適切に使用されているか（DB操作の場合）
+- [ ] 環境変数から設定値を取得しているか

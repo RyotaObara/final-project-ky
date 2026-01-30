@@ -1,0 +1,558 @@
+---
+alwaysApply: true
+---
+
+# Python基本ルール：KY-Boost（仮）
+
+## PEP 8準拠
+
+### インデント
+- **スペース4つ**を使用（タブは使用しない）
+- エディタ設定でタブをスペースに変換する設定を推奨
+
+```python
+# 良い例
+def calculate_score(correct: int, total: int) -> float:
+    if total == 0:
+        return 0.0
+    return correct / total
+
+# 悪い例（タブ使用）
+def calculate_score(correct: int, total: int) -> float:
+	if total == 0:
+		return 0.0
+	return correct / total
+```
+
+### 1行の最大文字数
+- **最大**: 120文字
+- 長い行は適切に改行
+
+```python
+# 良い例
+result = calculate_score(
+    correct_answers=user_answers,
+    total_questions=quiz.total_questions,
+    time_bonus=time_bonus
+)
+
+# 悪い例（120文字を超える）
+result = calculate_score(correct_answers=user_answers, total_questions=quiz.total_questions, time_bonus=time_bonus)
+```
+
+### 空行の使い方
+- **関数間**: 2行
+- **メソッド間**: 1行
+- **クラス間**: 2行
+
+```python
+class UserService:
+    def get_user(self, user_id: int) -> Optional[User]:
+        """ユーザーを取得"""
+        pass
+    
+    def create_user(self, user_data: dict) -> User:
+        """ユーザーを作成"""
+        pass
+
+
+class QuizService:
+    def generate_quiz(self, photo_path: str) -> GeneratedQuiz:
+        """クイズを生成"""
+        pass
+```
+
+### トレーリングコンマの使用
+- 複数行のリスト、タプル、辞書では最後にカンマを付ける
+
+```python
+# 良い例
+users = [
+    'user1',
+    'user2',
+    'user3',  # トレーリングコンマ
+]
+
+# 悪い例
+users = [
+    'user1',
+    'user2',
+    'user3'
+]
+```
+
+---
+
+## 型ヒント
+
+### 基本ルール
+- 関数の引数と戻り値に型ヒントを使用
+- Python 3.9以上を使用する場合は型ヒントを記述
+
+```python
+from typing import Optional, List, Dict
+
+def get_user(user_id: int) -> Optional[User]:
+    """
+    ユーザーIDからユーザーを取得
+    
+    Args:
+        user_id: ユーザーID
+    
+    Returns:
+        Userオブジェクト、存在しない場合はNone
+    """
+    pass
+
+def get_users_by_team(team_id: int) -> List[User]:
+    """
+    班IDからユーザーリストを取得
+    
+    Args:
+        team_id: 班ID
+    
+    Returns:
+        ユーザーリスト
+    """
+    pass
+
+def create_quiz_data(title: str, questions: List[Dict]) -> Dict:
+    """
+    クイズデータを作成
+    
+    Args:
+        title: クイズタイトル
+        questions: 設問リスト
+    
+    Returns:
+        クイズデータの辞書
+    """
+    pass
+```
+
+### Optionalの使用
+- 値がNoneになる可能性がある場合は`Optional`を使用
+
+```python
+from typing import Optional
+
+def find_user_by_email(email: str) -> Optional[User]:
+    """
+    メールアドレスからユーザーを検索
+    
+    Args:
+        email: メールアドレス
+    
+    Returns:
+        Userオブジェクト、見つからない場合はNone
+    """
+    try:
+        return User.get(User.email == email)
+    except User.DoesNotExist:
+        return None
+```
+
+---
+
+## エラーハンドリング
+
+### 具体的な例外をキャッチ
+- 汎用的な`Exception`は避け、具体的な例外をキャッチする
+
+```python
+# 良い例
+from peewee import DoesNotExist
+
+try:
+    user = User.get(User.user_id == user_id)
+except DoesNotExist:
+    logger.warning(f'ユーザーが見つかりません: user_id={user_id}')
+    return None
+except Exception as e:
+    logger.error(f'予期しないエラー: {e}')
+    raise
+
+# 悪い例
+try:
+    user = User.get(User.user_id == user_id)
+except Exception:  # 汎用的すぎる
+    return None
+```
+
+### エラーメッセージは明確に
+- エラーメッセージには必要な情報を含める
+
+```python
+# 良い例
+if not photo_file:
+    raise ValueError('写真ファイルが指定されていません')
+
+if photo_file.size > MAX_FILE_SIZE:
+    raise ValueError(f'ファイルサイズが大きすぎます: {photo_file.size} bytes (最大: {MAX_FILE_SIZE} bytes)')
+
+# 悪い例
+if not photo_file:
+    raise ValueError('エラー')  # 情報が不足
+```
+
+---
+
+## docstring
+
+### 全ての関数とクラスにdocstringを記述
+- Google形式を推奨
+- 引数、戻り値、例外を記述
+
+```python
+class QuizService:
+    """
+    クイズ関連のビジネスロジックを提供するサービス
+    
+    Attributes:
+        ai_client: AI APIクライアント
+    """
+    
+    def __init__(self, ai_client):
+        """
+        初期化
+        
+        Args:
+            ai_client: AI APIクライアント
+        """
+        self.ai_client = ai_client
+    
+    def generate_quiz_from_photo(
+        self,
+        photo_path: str,
+        site_id: int
+    ) -> GeneratedQuiz:
+        """
+        写真からAIクイズを生成する
+        
+        Args:
+            photo_path: 写真ファイルのパス
+            site_id: 現場ID
+        
+        Returns:
+            生成されたクイズオブジェクト
+        
+        Raises:
+            ValueError: 写真ファイルが無効な場合
+            AIError: AI処理に失敗した場合
+            FileNotFoundError: 写真ファイルが見つからない場合
+        """
+        if not os.path.exists(photo_path):
+            raise FileNotFoundError(f'写真ファイルが見つかりません: {photo_path}')
+        
+        # AI処理
+        try:
+            quiz_data = self.ai_client.generate_quiz(photo_path)
+        except AIError as e:
+            logger.error(f'AIクイズ生成エラー: {e}')
+            raise
+        
+        return GeneratedQuiz.create(**quiz_data)
+```
+
+---
+
+## ベストプラクティス
+
+### リスト内包表記の活用
+- シンプルなリスト生成にはリスト内包表記を使用
+
+```python
+# 良い例
+user_ids = [user.user_id for user in users if user.is_active]
+
+# 悪い例
+user_ids = []
+for user in users:
+    if user.is_active:
+        user_ids.append(user.user_id)
+```
+
+### withステートメントの使用
+- ファイル操作、DB接続などは`with`ステートメントを使用
+
+```python
+# 良い例
+with open('config.json', 'r', encoding='utf-8') as f:
+    config = json.load(f)
+
+# 悪い例
+f = open('config.json', 'r', encoding='utf-8')
+config = json.load(f)
+f.close()  # エラー時にcloseされない可能性
+```
+
+### f-stringの使用
+- 文字列フォーマットにはf-stringを使用（Python 3.6+）
+
+```python
+# 良い例
+user_name = '田中太郎'
+message = f'ユーザー {user_name} がログインしました'
+
+# 悪い例
+message = 'ユーザー {} がログインしました'.format(user_name)
+message = 'ユーザー %s がログインしました' % user_name
+```
+
+### Noneとの比較
+- `== None` / `!= None` ではなく `is None` / `is not None` を使用
+
+```python
+# 良い例
+if user is None:
+    return None
+
+if quiz is not None:
+    process_quiz(quiz)
+
+# 悪い例
+if user == None:  # PEP 8違反
+    return None
+
+if quiz != None:  # PEP 8違反
+    process_quiz(quiz)
+```
+
+---
+
+## Flask特有のルール
+
+### Blueprintの使用
+- 機能ごとにBlueprintを作成してルーティングを整理
+
+```python
+from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask_login import login_required, current_user
+
+worker_bp = Blueprint('worker', __name__, url_prefix='/worker')
+
+
+@worker_bp.route('/quiz/start', methods=['GET'])
+@login_required
+def quiz_start():
+    """
+    クイズ開始画面を表示
+    
+    Returns:
+        クイズ開始画面のHTML
+    """
+    return render_template('worker/quiz_start.html')
+```
+
+### app.config での設定管理
+- 設定値は`app.config`で管理
+
+```python
+from flask import Flask
+
+app = Flask(__name__)
+
+# 設定の読み込み
+app.config['SECRET_KEY'] = os.getenv('SECRET_KEY')
+app.config['DATABASE_URL'] = os.getenv('DATABASE_URL', 'sqlite:///ky_boost.db')
+app.config['MAX_FILE_SIZE'] = 10 * 1024 * 1024  # 10MB
+```
+
+### flash() でのメッセージ表示
+- ユーザーへの通知は`flash()`を使用
+
+```python
+from flask import flash
+
+# 成功メッセージ
+flash('クイズを送信しました。', 'success')
+
+# エラーメッセージ
+flash('写真のアップロードに失敗しました。', 'error')
+
+# 警告メッセージ
+flash('ファイルサイズが大きいです。', 'warning')
+
+# 情報メッセージ
+flash('同期が完了しました。', 'info')
+```
+
+### @login_required デコレータの使用
+- 認証が必要なルートには`@login_required`を使用
+
+```python
+from flask_login import login_required, current_user
+
+@worker_bp.route('/quiz/<int:quiz_id>/answer', methods=['GET', 'POST'])
+@login_required
+def quiz_answer(quiz_id: int):
+    """
+    クイズ回答画面
+    
+    Args:
+        quiz_id: クイズID
+    
+    Returns:
+        クイズ回答画面のHTML
+    """
+    # current_userでログインユーザーにアクセス可能
+    user_id = current_user.user_id
+    return render_template('worker/quiz_answer.html', quiz_id=quiz_id)
+```
+
+---
+
+## セキュリティ
+
+### パスワードのハッシュ化必須
+- パスワードは必ずハッシュ化して保存
+
+```python
+from werkzeug.security import generate_password_hash, check_password_hash
+
+# パスワードのハッシュ化
+password_hash = generate_password_hash(plain_password)
+
+# パスワードの検証
+if check_password_hash(stored_hash, provided_password):
+    # ログイン成功
+    pass
+```
+
+### SQLインジェクション対策
+- ORM（PeeWee）を使用してSQLインジェクションを防止
+
+```python
+# 良い例（ORM使用）
+user = User.get(User.email == email)
+
+# 悪い例（生SQL、危険）
+query = f"SELECT * FROM users WHERE email = '{email}'"  # SQLインジェクション脆弱性
+```
+
+### XSS対策
+- Jinja2の自動エスケープ機能を使用
+
+```python
+# 良い例（Jinja2の自動エスケープ）
+{{ user.name }}  # 自動的にエスケープされる
+
+# 危険な例（エスケープを無効化）
+{{ user.name|safe }}  # 信頼できるデータのみ使用
+```
+
+### CSRF保護
+- Flask-WTFを使用してCSRF保護を有効化
+
+```python
+from flask_wtf import FlaskForm, CSRFProtect
+
+app = Flask(__name__)
+csrf = CSRFProtect(app)
+
+# フォームには自動的にCSRFトークンが含まれる
+class LoginForm(FlaskForm):
+    email = StringField('メールアドレス', validators=[DataRequired()])
+    password = PasswordField('パスワード', validators=[DataRequired()])
+```
+
+---
+
+## コード例
+
+### 完全な例
+
+```python
+# 標準ライブラリ
+import os
+from datetime import datetime
+from typing import Optional, List
+
+# サードパーティライブラリ
+from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask_login import login_required, current_user
+from peewee import DoesNotExist
+
+# ローカルモジュール
+from models.quiz import GeneratedQuiz, Question
+from forms.quiz_forms import QuizAnswerForm
+from services.quiz_service import submit_answer
+from utils.validators import validate_answer_time
+
+worker_bp = Blueprint('worker', __name__, url_prefix='/worker')
+
+
+@worker_bp.route('/quiz/<int:quiz_id>/answer', methods=['GET', 'POST'])
+@login_required
+def quiz_answer(quiz_id: int) -> str:
+    """
+    クイズ回答画面を表示・処理
+    
+    Args:
+        quiz_id: クイズID
+    
+    Returns:
+        クイズ回答画面のHTMLまたはリダイレクト
+    
+    Raises:
+        DoesNotExist: クイズが見つからない場合
+    """
+    try:
+        quiz = GeneratedQuiz.get(GeneratedQuiz.quiz_id == quiz_id)
+        questions = Question.select().where(Question.quiz_id == quiz_id)
+        
+        form = QuizAnswerForm()
+        
+        if form.validate_on_submit():
+            answer_data = {
+                'user_id': current_user.user_id,
+                'question_id': form.question_id.data,
+                'selected_option': form.selected_option.data,
+                'answer_time': form.answer_time.data
+            }
+            
+            # バリデーション
+            if not validate_answer_time(answer_data['answer_time']):
+                flash('回答時間が無効です。', 'error')
+                return redirect(url_for('worker.quiz_answer', quiz_id=quiz_id))
+            
+            # 回答を保存
+            submit_answer(answer_data)
+            
+            flash('回答を送信しました。', 'success')
+            return redirect(url_for('worker.quiz_result', quiz_id=quiz_id))
+        
+        return render_template(
+            'worker/quiz_answer.html',
+            quiz=quiz,
+            questions=questions,
+            form=form
+        )
+    
+    except DoesNotExist:
+        flash('クイズが見つかりません。', 'error')
+        return redirect(url_for('worker.quiz_start'))
+```
+
+---
+
+## チェックリスト
+
+コードレビュー時に確認する項目：
+
+- [ ] PEP 8に準拠しているか（インデント、1行の文字数、空行）
+- [ ] 型ヒントが記述されているか（関数の引数と戻り値）
+- [ ] 具体的な例外をキャッチしているか（汎用的なExceptionを避ける）
+- [ ] 全ての関数とクラスにdocstringが記述されているか
+- [ ] リスト内包表記を活用しているか（適切な場合）
+- [ ] withステートメントを使用しているか（ファイル、DB接続）
+- [ ] f-stringを使用しているか（文字列フォーマット）
+- [ ] Noneとの比較は`is None` / `is not None`を使用しているか
+- [ ] Blueprintを使用しているか（Flask）
+- [ ] app.configで設定を管理しているか（Flask）
+- [ ] flash()でメッセージを表示しているか（Flask）
+- [ ] @login_requiredデコレータを使用しているか（認証が必要なルート）
+- [ ] パスワードをハッシュ化しているか（セキュリティ）
+- [ ] ORMを使用してSQLインジェクションを防止しているか（セキュリティ）
+- [ ] Jinja2の自動エスケープを使用しているか（XSS対策）
+- [ ] CSRF保護を有効化しているか（Flask-WTF）

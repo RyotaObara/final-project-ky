@@ -1,0 +1,731 @@
+---
+alwaysApply: false
+---
+
+# プロジェクト基本情報：KY-Boost（仮）
+
+## プロジェクト概要
+
+### プロジェクト名
+**KY-Boost（仮）** - 現場を強くする安全教育・防衛アプリ
+
+### 目的
+- **AIクイズ生成による安全教育の「自分事化」と危険感受性の向上**
+  - 現場写真からAIが危険箇所を自動特定し、即座に4択クイズを生成
+  - その場の状況（天候・過去の事故）を考慮した問題作成
+- **管理者を守るための「改ざん不能な教育証拠（エビデンス）」の自動生成**
+  - 回答ログを秒単位で記録
+  - 電子署名・タイムスタンプ・ハッシュ値による改ざん検知
+  - PDF形式での教育実施証明書をワンクリック生成
+- **事務負担の削減およびオフライン環境での利用対応**
+  - オフライン環境でもクイズ回答・ヒヤリハット報告が可能
+  - 通信復帰時の自動クラウド同期
+  - バックグラウンドでの非同期処理
+
+### ターゲットユーザー
+- **現場作業員**: スマホ・タブレットでのクイズ回答、ヒヤリハット報告
+- **班長**: 班員の進捗管理、リマインダー送信、班単位のダッシュボード表示
+- **現場監督**: セッション管理、承認、レポート出力、全体監視
+- **経営層**: レポート閲覧、データ分析
+
+### 主要機能カテゴリ
+1. **認証・ログイン機能**: QRコード/PINコードによる簡単ログイン
+2. **クイズ生成・回答機能**: AI画像認識による自動クイズ生成、4択回答
+3. **オフライン・同期機能**: オフライン対応、自動同期、同期状態可視化
+4. **学習記録・履歴機能**: 過去1年間の履歴、正答率推移、再チャレンジ
+5. **ゲーミフィケーション機能**: ポイント、ランキング、バッジ、レベル
+6. **セッション管理機能**: セッション作成・編集、配信スケジュール、テンプレート再利用
+7. **進捗管理・監視機能**: 実施状況表示、アラート、進捗バー
+8. **通知・リマインダー機能**: 個別/一括リマインダー送信、送信履歴
+9. **レポート・エビデンス生成機能**: PDF生成、電子署名、改ざん検知、CSV/Excel出力
+10. **承認管理機能**: 一括承認、電子署名、承認コメント
+11. **ダッシュボード・共有表示機能**: 班単位ダッシュボード、比較グラフ
+
+---
+
+## 技術スタック
+
+### バックエンド
+- **Language/Framework**: Python (FastAPI / Django) または Node.js
+- **Database**: 
+  - PostgreSQL (サーバー側・本番環境)
+  - SQLite (クライアント側・オフライン用・開発環境)
+- **ORM**: PeeWee
+- **AI/ML**:
+  - 画像認識: OpenAI Vision API / Google Cloud Vision API
+  - クイズ生成: GPT-4等のLLM API
+- **PDF Generation**: ReportLab / WeasyPrint / PDFKit
+- **Authentication**: JWT / OAuth2
+- **API**: RESTful API
+
+### フロントエンド / モバイル
+- **Web App**: React / Vue.js
+- **Native App**: React Native / Flutter（検討）
+- **Offline Support**: Service Worker (PWA) または ローカルDB（SQLite）
+
+### インフラ・その他
+- **Storage**: AWS S3等（現場写真などの保存）
+- **Security**: TLS/SSL通信、データ暗号化
+- **文字コード**: UTF-8
+
+---
+
+## ディレクトリ構造
+
+```
+ky_boost_project/
+├── app/
+│   ├── main.py                 # アプリケーションエントリーポイント
+│   ├── config.py               # 設定ファイル（Configテーブル対応）
+│   ├── core/                   # コア機能
+│   │   ├── security.py         # 認証・セキュリティ（JWT/OAuth2）
+│   │   ├── offline_sync.py     # オフライン同期ロジック
+│   │   └── middleware.py       # ミドルウェア（auth, rbac, data_scope, offline_check）
+│   ├── models/                 # データベースモデル定義（PeeWee）
+│   │   ├── __init__.py
+│   │   ├── base.py             # BaseModel定義
+│   │   ├── users.py            # User, Role, Team, Site
+│   │   ├── contents.py        # QuizTemplate, QuestionTemplate, GeneratedQuiz, Question
+│   │   ├── sessions.py         # QuizSession, SessionProgress, SessionTemplate
+│   │   ├── gamification.py    # PointRule, LevelMaster, BadgeMaster, UserBadge, RankingSnapshot
+│   │   ├── transaction.py      # Answer, LearningHistory, OfflineAnswer, SyncJob
+│   │   ├── notification.py    # Notification, ReminderSendHistory, NotificationTemplate, ReminderTemplate
+│   │   ├── report.py          # Report, Approval, ReportLayout, ApprovalStatusMaster
+│   │   ├── log.py             # AuditLog, AccessLog, LoginSession
+│   │   ├── master.py          # HazardCategory, RankingScopeMaster, LegalRegulationMaster
+│   │   └── incident.py        # NearMissReport, IncidentReport, Photo
+│   ├── schemas/                # APIスキーマ定義 (Pydantic等)
+│   │   ├── auth.py
+│   │   ├── quiz.py
+│   │   ├── session.py
+│   │   ├── report.py
+│   │   ├── history.py
+│   │   ├── notification.py
+│   │   └── approval.py
+│   ├── routers/                # ルーティング定義
+│   │   ├── __init__.py
+│   │   ├── public.py          # 公開ページ（認証不要）
+│   │   ├── auth.py            # 認証関連
+│   │   ├── worker.py          # 現場作業員向け
+│   │   ├── leader.py          # 班長向け
+│   │   └── supervisor.py     # 現場監督向け
+│   ├── services/               # ビジネスロジック
+│   │   ├── ai_service.py      # AI画像認識・クイズ生成
+│   │   ├── pdf_service.py     # エビデンスPDF生成
+│   │   ├── notification.py   # リマインダー・通知処理
+│   │   ├── sync_service.py   # オフライン同期処理
+│   │   ├── gamification.py   # ポイント・バッジ・ランキング計算
+│   │   ├── quiz_service.py   # クイズビジネスロジック
+│   │   ├── history_service.py # 学習履歴ビジネスロジック
+│   │   ├── session_service.py # セッション管理ビジネスロジック
+│   │   ├── progress_service.py # 進捗管理ビジネスロジック
+│   │   ├── report_service.py  # レポート生成ビジネスロジック
+│   │   ├── approval_service.py # 承認管理ビジネスロジック
+│   │   ├── dashboard_service.py # ダッシュボードビジネスロジック
+│   │   └── auth_service.py    # 認証ビジネスロジック
+│   ├── utils/                  # ユーティリティ
+│   │   ├── validators.py      # バリデーション関数
+│   │   └── helpers.py         # ヘルパー関数
+│   └── templates/              # レポート用テンプレート等
+│       ├── public/
+│       ├── auth/
+│       ├── worker/
+│       ├── leader/
+│       ├── supervisor/
+│       └── pdf/
+├── migrations/                 # DBマイグレーションファイル
+├── seeds/                      # シーダーデータ
+│   ├── master_data.py         # マスタデータ
+│   └── test_data.py           # テストデータ
+├── tests/                      # テストコード
+│   ├── unit/
+│   ├── integration/
+│   └── e2e/
+├── docs/                       # ドキュメント
+│   ├── database_design.md
+│   ├── er_diagram.md
+│   ├── relationships.md
+│   └── api_documentation.md
+├── requirements.txt           # 依存パッケージ
+├── .env.example               # 環境変数テンプレート
+├── .gitignore
+└── static/                     # 静的ファイル
+    ├── images/                # バッジアイコン等
+    └── uploads/               # 現場写真アップロード先
+```
+
+---
+
+## データベース設計概要
+
+### テーブル分類
+- **マスタテーブル（15テーブル）**: User, Role, Team, Site, QuizTemplate, QuestionTemplate, HazardCategory, BadgeMaster, RankingScopeMaster, NotificationTemplate, ReminderTemplate, ReportLayout, ApprovalStatusMaster, Config, LegalRegulationMaster
+- **トランザクションテーブル（25テーブル）**: QuizSession, GeneratedQuiz, Question, Answer, LearningHistory, SessionProgress, Photo, OfflineAnswer, SyncJob, Alert, Notification, ReminderSendHistory, UserBadge, RankingSnapshot, Approval, Report, NearMissReport, IncidentReport, LoginSession, AuditLog, AccessLog
+- **中間テーブル（4テーブル）**: QuizTemplateQuestion, SessionTemplateQuiz, QuestionTemplateHazard, QuestionHazard
+
+### 主要リレーションシップ
+- **1対1**: User ↔ UserLevelStatus
+- **1対多**: 
+  - Role → User
+  - Team → User
+  - Site → User
+  - QuizSession → GeneratedQuiz
+  - GeneratedQuiz → Question
+  - Question → Answer
+- **多対多**: 
+  - QuizTemplate ↔ QuestionTemplate（中間テーブル: QuizTemplateQuestion）
+  - SessionTemplate ↔ QuizTemplate（中間テーブル: SessionTemplateQuiz）
+  - QuestionTemplate ↔ HazardCategory（中間テーブル: QuestionTemplateHazard）
+
+### 詳細設計
+- 詳細なカラム定義、インデックス、バリデーションルール、シーダーデータは `database_design.md` を参照
+- ER図は `er_diagram.md` を参照
+- リレーションシップ設計は `relationships.md` を参照
+- データベースルールは `.cursor/rules/database.mdc` を参照
+
+---
+
+## 画面構成概要
+
+### 公開ページ（認証不要）
+- **P-001**: トップ／ログイン選択画面（`/`）
+- **P-002**: 利用規約・プライバシーポリシー画面（`/terms`, `/privacy`）
+- **P-003**: メンテナンス／サーバーエラー画面（`/maintenance`, `/error`）
+
+### 認証必須ページ（ログイン後）
+
+#### 共通（全ロール）
+- **A-001**: ホーム／ロール別メニュー画面（`/home`）
+
+#### 現場作業員向け（10画面）
+- **A-010**: クイズ開始／写真アップロード（`/quiz/start`）
+- **A-011**: AIクイズ自動生成待機（`/quiz/generate/{quiz_id}`）
+- **A-012**: クイズ回答（`/quiz/{quiz_id}/answer`）
+- **A-013**: クイズ結果・解説（`/quiz/{quiz_id}/result`）
+- **A-020**: 学習履歴一覧（`/history`）
+- **A-021**: 学習詳細・グラフ（`/history/{history_id}`）
+- **A-022**: ポイント・ランキング（個人）（`/points`, `/ranking`）
+- **A-023**: 通知・リマインダー一覧（`/notifications`）
+- **A-024**: オフライン・同期ステータス（`/sync/status`）
+
+#### 班長向け（4画面）
+- **A-030**: 班ダッシュボード（`/leader/dashboard`）
+- **A-031**: 通知・リマインダー送信（`/leader/reminder/send`）
+- **A-032**: リマインダー送信履歴（`/leader/reminder/history`）
+- **A-033**: 共有用ダッシュボード（`/leader/dashboard/share`）
+
+#### 現場監督向け（9画面）
+- **A-040**: セッション一覧（`/supervisor/sessions`）
+- **A-041**: セッション作成・編集（`/supervisor/sessions/create`）
+- **A-042**: セッション実施コントロール（`/supervisor/sessions/{session_id}/control`）
+- **A-050**: 承認待ちセッション一覧（`/supervisor/approvals/pending`）
+- **A-051**: セッション一括承認（`/supervisor/approvals/bulk`）
+- **A-060**: レポート・エビデンス生成（`/supervisor/reports/generate`）
+- **A-061**: 詳細レポート出力（`/supervisor/reports/detailed`）
+- **A-062**: 比較ダッシュボード（`/supervisor/dashboard/compare`）
+
+---
+
+## 機能別画面設計
+
+### 1. 認証・ログイン機能
+
+#### 概要
+現場作業員が簡単にログインできる機能。QRコードまたはPINコード（4桁）による認証、シンプルな3ステップ以内のログインフロー、ログイン状態の30分間保持を実現。
+
+**関連機能**: F-001, F-002, F-003, F-004
+
+**対象画面**: P-001, A-001
+
+#### ルーティング設計
+
+| ルートパス | HTTPメソッド | ルート名 | ミドルウェア | 説明 |
+|-----------|-------------|---------|------------|------|
+| `/` | GET | `public.top` | - | トップ／ログイン選択画面表示 |
+| `/login/qr` | GET | `public.login_qr` | - | QRコードログイン画面表示 |
+| `/login/qr` | POST | `public.login_qr` | - | QRコード認証処理 |
+| `/login/pin` | GET | `public.login_pin` | - | PINコードログイン画面表示 |
+| `/login/pin` | POST | `public.login_pin` | - | PINコード認証処理 |
+| `/home` | GET | `auth.home` | `auth`, `session_expiry` | ホーム／ロール別メニュー画面表示 |
+| `/logout` | POST | `auth.logout` | `auth` | ログアウト処理 |
+
+#### 必要なフォーム
+- **QRコードログインフォーム**: QRコードデータ（カメラから取得）、QRコード形式チェック、有効期限チェック
+- **PINコードログインフォーム**: PINコード（4桁数字）、4桁数字、存在チェック
+
+#### テンプレート
+- `templates/public/top.html`
+- `templates/public/login_qr.html`
+- `templates/public/login_pin.html`
+- `templates/auth/home.html`
+
+#### 実装ファイル
+- `app/routers/public.py`
+- `app/routers/auth.py`
+- `app/core/security.py`
+- `app/schemas/auth.py`
+- `app/services/auth_service.py`
+
+---
+
+### 2. クイズ生成・回答機能
+
+#### 概要
+現場写真をアップロードし、AIが危険箇所を自動特定して4択クイズを生成。ユーザーが回答し、正解・解説を表示する機能。オフライン環境でも回答可能。
+
+**関連機能**: F-010, F-011, F-012, F-013, F-014, F-015, F-016, F-017, F-018
+
+**対象画面**: A-010, A-011, A-012, A-013
+
+#### ルーティング設計
+
+| ルートパス | HTTPメソッド | ルート名 | ミドルウェア | 説明 |
+|-----------|-------------|---------|------------|------|
+| `/quiz/start` | GET | `worker.quiz_start` | `auth`, `rbac`, `data_scope` | クイズ開始画面表示 |
+| `/quiz/upload` | POST | `worker.quiz_upload` | `auth`, `rbac`, `data_scope`, `offline_check` | 写真アップロード処理 |
+| `/quiz/generate/{quiz_id}` | GET | `worker.quiz_generate` | `auth`, `rbac`, `data_scope` | AIクイズ生成待機画面表示 |
+| `/quiz/generate/{quiz_id}/status` | GET | `worker.quiz_generate_status` | `auth`, `rbac`, `data_scope` | 生成ステータス取得（ポーリング） |
+| `/quiz/{quiz_id}/answer` | GET | `worker.quiz_answer` | `auth`, `rbac`, `data_scope`, `offline_check` | クイズ回答画面表示 |
+| `/quiz/{quiz_id}/submit` | POST | `worker.quiz_submit` | `auth`, `rbac`, `data_scope`, `offline_check` | 回答送信処理 |
+| `/quiz/{quiz_id}/result` | GET | `worker.quiz_result` | `auth`, `rbac`, `data_scope` | クイズ結果・解説画面表示 |
+
+#### 必要なフォーム
+- **写真アップロードフォーム**: `photo`（JPEG/PNG、10MB以下）、`site_id`（選択）、ファイル形式・サイズ・現場ID存在チェック
+- **クイズ回答フォーム**: `question_id`、`selected_option`（0-3）、`answer_time`（秒）、設問ID存在チェック、選択肢範囲チェック
+
+#### テンプレート
+- `templates/worker/quiz_start.html`
+- `templates/worker/quiz_generate.html`
+- `templates/worker/quiz_answer.html`
+- `templates/worker/quiz_result.html`
+
+#### 実装ファイル
+- `app/routers/worker.py`
+- `app/services/ai_service.py`
+- `app/services/quiz_service.py`
+- `app/schemas/quiz.py`
+- `app/models/contents.py`
+
+---
+
+### 3. オフライン・同期機能
+
+#### 概要
+オフライン環境でもクイズ回答が可能で、回答データをローカルに保存。通信復帰時に自動的にクラウドへ同期する機能。未同期データ件数を表示。
+
+**関連機能**: F-020, F-021, F-022, F-023, F-024
+
+**対象画面**: A-024
+
+#### ルーティング設計
+
+| ルートパス | HTTPメソッド | ルート名 | ミドルウェア | 説明 |
+|-----------|-------------|---------|------------|------|
+| `/sync/status` | GET | `worker.sync_status` | `auth`, `rbac`, `data_scope` | 同期ステータス画面表示 |
+| `/sync/execute` | POST | `worker.sync_execute` | `auth`, `rbac`, `data_scope` | 同期実行処理 |
+
+#### 必要なフォーム
+なし（自動実行）
+
+#### テンプレート
+- `templates/worker/sync_status.html`
+
+#### 実装ファイル
+- `app/routers/worker.py`
+- `app/core/offline_sync.py`
+- `app/services/sync_service.py`
+- `app/models/transaction.py`
+
+---
+
+### 4. 学習記録・履歴機能
+
+#### 概要
+過去1年間のクイズ履歴を一覧表示し、正答率推移グラフ、実施日のカレンダー表示、間違えた問題の再チャレンジ機能を提供。
+
+**関連機能**: F-030, F-031, F-032, F-033, F-034
+
+**対象画面**: A-020, A-021
+
+#### ルーティング設計
+
+| ルートパス | HTTPメソッド | ルート名 | ミドルウェア | 説明 |
+|-----------|-------------|---------|------------|------|
+| `/history` | GET | `worker.history_list` | `auth`, `rbac`, `data_scope` | 学習履歴一覧画面表示 |
+| `/history/search` | GET | `worker.history_search` | `auth`, `rbac`, `data_scope` | 履歴検索・フィルタ処理 |
+| `/history/{history_id}` | GET | `worker.history_detail` | `auth`, `rbac`, `data_scope` | 学習詳細・グラフ画面表示 |
+| `/history/{history_id}/retry` | POST | `worker.history_retry` | `auth`, `rbac`, `data_scope` | 再チャレンジ開始処理 |
+
+#### 必要なフォーム
+- **履歴検索・フィルタフォーム**: `start_date`、`end_date`、`keyword`（任意）、`correct_rate_min`（任意）、日付形式・範囲チェック
+
+#### テンプレート
+- `templates/worker/history_list.html`
+- `templates/worker/history_detail.html`
+
+#### 実装ファイル
+- `app/routers/worker.py`
+- `app/services/history_service.py`
+- `app/schemas/history.py`
+- `app/models/transaction.py`
+
+---
+
+### 5. ゲーミフィケーション機能
+
+#### 概要
+クイズ正答によるポイント付与、連続実施日数・正答率に応じたバッジ付与、ユーザーごとのレベル（経験値）表示、個人・班・現場ランキング表示を提供。
+
+**関連機能**: F-040, F-041, F-042, F-043, F-044, F-045
+
+**対象画面**: A-022
+
+#### ルーティング設計
+
+| ルートパス | HTTPメソッド | ルート名 | ミドルウェア | 説明 |
+|-----------|-------------|---------|------------|------|
+| `/points` | GET | `worker.points` | `auth`, `rbac`, `data_scope` | ポイント画面表示 |
+| `/ranking` | GET | `worker.ranking` | `auth`, `rbac`, `data_scope` | ランキング画面表示 |
+
+#### 必要なフォーム
+なし（表示のみ）
+
+#### テンプレート
+- `templates/worker/points.html`
+- `templates/worker/ranking.html`
+
+#### 実装ファイル
+- `app/routers/worker.py`
+- `app/services/gamification.py`
+- `app/models/gamification.py`
+
+---
+
+### 6. セッション管理機能
+
+#### 概要
+現場監督がクイズセッションを新規作成・編集し、クイズを追加、過去セッションのテンプレート再利用、配信スケジュール設定、参加対象（班・個人）指定、セッションの開始・終了操作を行う機能。
+
+**関連機能**: F-050, F-051, F-052, F-053, F-054, F-055
+
+**対象画面**: A-040, A-041, A-042
+
+#### ルーティング設計
+
+| ルートパス | HTTPメソッド | ルート名 | ミドルウェア | 説明 |
+|-----------|-------------|---------|------------|------|
+| `/supervisor/sessions` | GET | `supervisor.sessions` | `auth`, `rbac`, `data_scope` | セッション一覧画面表示 |
+| `/supervisor/sessions/create` | GET | `supervisor.session_create` | `auth`, `rbac`, `data_scope` | セッション作成画面表示 |
+| `/supervisor/sessions/create` | POST | `supervisor.session_create` | `auth`, `rbac`, `data_scope` | セッション作成処理 |
+| `/supervisor/sessions/{session_id}/edit` | GET | `supervisor.session_edit` | `auth`, `rbac`, `data_scope` | セッション編集画面表示 |
+| `/supervisor/sessions/{session_id}/edit` | PUT | `supervisor.session_edit` | `auth`, `rbac`, `data_scope` | セッション編集処理 |
+| `/supervisor/sessions/{session_id}/quizzes` | POST | `supervisor.session_quizzes` | `auth`, `rbac`, `data_scope` | セッションへのクイズ追加 |
+| `/supervisor/sessions/{session_id}/quizzes` | DELETE | `supervisor.session_quizzes` | `auth`, `rbac`, `data_scope` | セッションからのクイズ削除 |
+| `/supervisor/sessions/template/{template_id}` | GET | `supervisor.session_template` | `auth`, `rbac`, `data_scope` | テンプレート取得 |
+| `/supervisor/sessions/{session_id}/control` | GET | `supervisor.session_control` | `auth`, `rbac`, `data_scope` | セッション実施コントロール画面表示 |
+| `/supervisor/sessions/{session_id}/start` | POST | `supervisor.session_start` | `auth`, `rbac`, `data_scope` | セッション開始処理 |
+| `/supervisor/sessions/{session_id}/end` | POST | `supervisor.session_end` | `auth`, `rbac`, `data_scope` | セッション終了処理 |
+| `/supervisor/sessions/{session_id}/progress` | GET | `supervisor.session_progress` | `auth`, `rbac`, `data_scope` | セッション進捗取得（ポーリング） |
+
+#### 必要なフォーム
+- **セッション作成・編集フォーム**: `session_name`、`description`（任意）、`scheduled_start_at`（任意）、`scheduled_end_at`（任意）、`target_teams`（複数選択可）、`target_users`（複数選択可）、セッション名必須、日時形式・範囲チェック
+- **クイズ追加フォーム**: `quiz_template_id`、`display_order`、クイズテンプレートID存在チェック
+
+#### テンプレート
+- `templates/supervisor/sessions_list.html`
+- `templates/supervisor/session_create.html`
+- `templates/supervisor/session_control.html`
+
+#### 実装ファイル
+- `app/routers/supervisor.py`
+- `app/services/session_service.py`
+- `app/schemas/session.py`
+- `app/models/sessions.py`
+
+---
+
+### 7. 進捗管理・監視機能
+
+#### 概要
+班長が班員の実施状況を監視し、班単位の実施率、班員ごとの正答率・実施回数を表示。現場監督がセッションごとの参加者数・回答済み人数、回答中・未回答者一覧、全体回答進捗バー、異常回答時間・未実施者へのアラートを表示。
+
+**関連機能**: F-060, F-061, F-062, F-063, F-064, F-065, F-066, F-067, F-068, F-100, F-101, F-102, F-103
+
+**対象画面**: A-030, A-033, A-042
+
+#### ルーティング設計
+
+| ルートパス | HTTPメソッド | ルート名 | ミドルウェア | 説明 |
+|-----------|-------------|---------|------------|------|
+| `/leader/dashboard` | GET | `leader.dashboard` | `auth`, `rbac`, `data_scope` | 班ダッシュボード画面表示 |
+| `/leader/members` | GET | `leader.members` | `auth`, `rbac`, `data_scope` | 班員一覧取得（API） |
+| `/leader/members/filter` | GET | `leader.members_filter` | `auth`, `rbac`, `data_scope` | 班員フィルタ処理 |
+| `/leader/dashboard/share` | GET | `leader.dashboard_share` | `auth`, `rbac`, `data_scope` | 共有用ダッシュボード画面表示 |
+| `/supervisor/sessions/{session_id}/control` | GET | `supervisor.session_control` | `auth`, `rbac`, `data_scope` | セッション実施コントロール画面表示 |
+| `/supervisor/sessions/{session_id}/progress` | GET | `supervisor.session_progress` | `auth`, `rbac`, `data_scope` | セッション進捗取得（ポーリング） |
+
+#### 必要なフォーム
+- **班員フィルタフォーム**: `status`（all/completed/not_started）、`session_id`（任意）、ステータス値チェック
+
+#### テンプレート
+- `templates/leader/dashboard.html`
+- `templates/leader/dashboard_share.html`
+- `templates/supervisor/session_control.html`
+
+#### 実装ファイル
+- `app/routers/leader.py`
+- `app/routers/supervisor.py`
+- `app/services/progress_service.py`
+- `app/models/sessions.py`
+
+---
+
+### 8. 通知・リマインダー機能
+
+#### 概要
+班長が班員一覧から対象者を選択し、個別または複数班員への一括リマインダー送信、送信履歴確認を行う機能。班員側でリマインダー通知を表示。
+
+**関連機能**: F-070, F-071, F-072, F-073, F-074
+
+**対象画面**: A-023, A-031, A-032
+
+#### ルーティング設計
+
+| ルートパス | HTTPメソッド | ルート名 | ミドルウェア | 説明 |
+|-----------|-------------|---------|------------|------|
+| `/notifications` | GET | `worker.notifications` | `auth`, `rbac`, `data_scope` | 通知・リマインダー一覧画面表示（作業員） |
+| `/notifications/{notification_id}/read` | POST | `worker.notification_read` | `auth`, `rbac`, `data_scope` | 通知既読処理 |
+| `/leader/reminder/send` | GET | `leader.reminder_send` | `auth`, `rbac`, `data_scope` | リマインダー送信画面表示 |
+| `/leader/reminder/send` | POST | `leader.reminder_send` | `auth`, `rbac`, `data_scope` | 個別リマインダー送信処理 |
+| `/leader/reminder/send/bulk` | POST | `leader.reminder_send_bulk` | `auth`, `rbac`, `data_scope` | 一括リマインダー送信処理 |
+| `/leader/reminder/history` | GET | `leader.reminder_history` | `auth`, `rbac`, `data_scope` | リマインダー送信履歴画面表示 |
+
+#### 必要なフォーム
+- **リマインダー送信フォーム**: `target_user_ids`（複数選択可）、`reminder_template_id`、`message`（任意）、対象ユーザーID必須、テンプレートID存在チェック
+
+#### テンプレート
+- `templates/worker/notifications.html`
+- `templates/leader/reminder_send.html`
+- `templates/leader/reminder_history.html`
+
+#### 実装ファイル
+- `app/routers/worker.py`
+- `app/routers/leader.py`
+- `app/services/notification.py`
+- `app/schemas/notification.py`
+- `app/models/notification.py`
+
+---
+
+### 9. レポート・エビデンス生成機能
+
+#### 概要
+承認済みセッションからPDFワンクリック生成、実施日時・参加者一覧・回答ログ出力、管理者電子署名埋め込み、タイムスタンプ・ハッシュ値による改ざん検知、複数セッションPDF一括生成、現場別・日別レポート生成、CSV/Excel形式でのレポートエクスポートを提供。
+
+**関連機能**: F-080, F-081, F-082, F-083, F-084, F-085, F-086, F-087
+
+**対象画面**: A-060, A-061
+
+#### ルーティング設計
+
+| ルートパス | HTTPメソッド | ルート名 | ミドルウェア | 説明 |
+|-----------|-------------|---------|------------|------|
+| `/supervisor/reports/generate` | GET | `supervisor.reports_generate` | `auth`, `rbac`, `data_scope` | レポート・エビデンス生成画面表示 |
+| `/supervisor/reports/generate` | POST | `supervisor.reports_generate` | `auth`, `rbac`, `data_scope` | PDF生成処理 |
+| `/supervisor/reports/generate/bulk` | POST | `supervisor.reports_generate_bulk` | `auth`, `rbac`, `data_scope` | 複数セッションPDF一括生成処理 |
+| `/supervisor/reports/{report_id}/download` | GET | `supervisor.report_download` | `auth`, `rbac`, `data_scope` | レポートダウンロード |
+| `/supervisor/reports/detailed` | GET | `supervisor.reports_detailed` | `auth`, `rbac`, `data_scope` | 詳細レポート出力画面表示 |
+| `/supervisor/reports/detailed` | POST | `supervisor.reports_detailed` | `auth`, `rbac`, `data_scope` | 詳細レポート生成処理 |
+| `/supervisor/reports/export` | POST | `supervisor.reports_export` | `auth`, `rbac`, `data_scope` | CSV/Excelエクスポート処理 |
+
+#### 必要なフォーム
+- **PDF生成フォーム**: `session_ids`（複数選択可）、`report_layout_id`、`include_signature`（チェックボックス）、セッションID必須、レイアウトID存在チェック
+- **詳細レポート生成フォーム**: `site_id`（任意）、`start_date`、`end_date`、`report_type`（summary/detailed/incident）、`output_format`（pdf/csv/excel）、日付形式・範囲チェック
+
+#### テンプレート
+- `templates/supervisor/reports_generate.html`
+- `templates/supervisor/reports_detailed.html`
+- `templates/pdf/report_template.html`
+
+#### 実装ファイル
+- `app/routers/supervisor.py`
+- `app/services/pdf_service.py`
+- `app/services/report_service.py`
+- `app/schemas/report.py`
+- `app/models/report.py`
+
+---
+
+### 10. 承認管理機能
+
+#### 概要
+承認待ちセッション一覧表示、複数セッションのチェックボックス選択、セッションの一括承認（10件以上）、承認コメントテンプレートの利用、電子署名の一括適用を提供。
+
+**関連機能**: F-090, F-091, F-092, F-093, F-094
+
+**対象画面**: A-050, A-051
+
+#### ルーティング設計
+
+| ルートパス | HTTPメソッド | ルート名 | ミドルウェア | 説明 |
+|-----------|-------------|---------|------------|------|
+| `/supervisor/approvals/pending` | GET | `supervisor.approvals_pending` | `auth`, `rbac`, `data_scope` | 承認待ちセッション一覧画面表示 |
+| `/supervisor/approvals/bulk` | POST | `supervisor.approvals_bulk` | `auth`, `rbac`, `data_scope`, `audit_log` | セッション一括承認処理 |
+
+#### 必要なフォーム
+- **一括承認フォーム**: `session_ids`（複数選択、10件以上）、`approval_status_id`、`comment`（任意）、`comment_template_id`（任意）、`apply_signature`（チェックボックス）、セッションID必須（10件以上）、ステータスID存在チェック
+
+#### テンプレート
+- `templates/supervisor/approvals_pending.html`
+- `templates/supervisor/approvals_bulk.html`
+
+#### 実装ファイル
+- `app/routers/supervisor.py`
+- `app/services/approval_service.py`
+- `app/schemas/approval.py`
+- `app/models/report.py`
+
+---
+
+### 11. ダッシュボード・共有表示機能
+
+#### 概要
+班長が班単位平均正答率、班単位ポイント・ランキング、班ごとの実施率グラフを表示し、共有モード（大きな文字・シンプルUI）で表示。現場監督が現場間・期間間の比較グラフを表示。
+
+**関連機能**: F-100, F-101, F-102, F-103, F-104
+
+**対象画面**: A-033, A-062
+
+#### ルーティング設計
+
+| ルートパス | HTTPメソッド | ルート名 | ミドルウェア | 説明 |
+|-----------|-------------|---------|------------|------|
+| `/leader/dashboard/share` | GET | `leader.dashboard_share` | `auth`, `rbac`, `data_scope` | 共有用ダッシュボード画面表示 |
+| `/supervisor/dashboard/compare` | GET | `supervisor.dashboard_compare` | `auth`, `rbac`, `data_scope` | 比較ダッシュボード画面表示 |
+
+#### 必要なフォーム
+- **比較ダッシュボードフィルタフォーム**: `site_ids`（複数選択可）、`start_date`、`end_date`、`compare_type`（site/period）、日付形式・範囲チェック
+
+#### テンプレート
+- `templates/leader/dashboard_share.html`
+- `templates/supervisor/dashboard_compare.html`
+
+#### 実装ファイル
+- `app/routers/leader.py`
+- `app/routers/supervisor.py`
+- `app/services/dashboard_service.py`
+- `app/services/gamification.py`
+
+---
+
+### 補足：共通機能
+
+#### 静的ページ
+- **利用規約・プライバシーポリシー画面**: `/terms`, `/privacy` (GET)
+- **メンテナンス／サーバーエラー画面**: `/maintenance`, `/error` (GET)
+
+#### 共通実装ファイル
+- `app/core/middleware.py` - ミドルウェア（auth, rbac, data_scope, offline_check, audit_log）
+- `app/utils/validators.py` - バリデーション関数
+- `app/utils/helpers.py` - ヘルパー関数
+
+---
+
+## 非機能要件
+
+### パフォーマンス
+- **クイズ生成時間**: 写真アップロード後5秒以内
+- **同期処理**: バックグラウンドで非同期実行
+- **PDF生成時間**: 30秒以内
+
+### 可用性
+- **オフライン動作**: 完全なオフライン環境でも基本機能が動作
+- **同期の信頼性**: データ損失なし
+
+### セキュリティ
+- **認証**: ユーザー認証機能（ログイン）
+- **権限管理**: 管理者と一般ユーザーの権限分離
+- **データ保護**: 個人情報の暗号化
+- **改ざん防止**: エビデンスデータの改ざん検知機能（電子署名・タイムスタンプ・ハッシュ値）
+
+### 使いやすさ（UX）
+- **操作性**: デバイス操作に不慣れなユーザーでも直感的に操作可能
+- **UI**: シンプルで分かりやすいインターフェース
+- **レスポンシブ**: スマホ・タブレット両対応
+
+### 互換性
+- **OS**: iOS, Android対応
+- **ブラウザ**: 主要ブラウザ対応（Webアプリの場合）
+- **デバイス**: スマホ、タブレット対応
+
+### データ保持
+- **保存期間**: 法的要件に基づく期間（例: 3年間）
+- **バックアップ**: 定期的な自動バックアップ
+
+---
+
+## 開発フェーズ（案）
+
+### フェーズ1: MVP（最小機能）
+- 写真アップロード
+- AI危険箇所特定
+- クイズ生成・回答
+- 基本的なオフライン対応
+
+### フェーズ2: エビデンス機能
+- 回答ログ記録
+- PDF生成
+- 管理者承認機能
+
+### フェーズ3: 管理機能
+- ダッシュボード
+- ユーザー管理
+- ヒヤリハット報告
+
+### フェーズ4: 高度な機能
+- データ分析・可視化
+- 通知機能
+- レポート自動送信
+
+---
+
+## 成功指標（KPI）
+
+### ユーザー指標
+- 月間アクティブユーザー数
+- クイズ実施回数
+- 平均回答時間
+
+### 品質指標
+- クイズ正答率
+- ヒヤリハット報告数
+- エビデンス生成数
+
+### ビジネス指標
+- 事務作業時間削減率
+- 法的リスク低減（事故発生率）
+
+---
+
+## 関連ドキュメント
+
+- **要件定義書**: `requirements.md`
+- **機能一覧**: `features.md`
+- **画面設計書**: `screens.md`
+- **機能別画面設計**: `features_design.md`
+- **ユーザーストーリー**: `user_stories.md`
+- **データベース設計書**: `database_design.md`
+- **ER図**: `er_diagram.md`
+- **リレーションシップ設計**: `relationships.md`
+- **エンティティ一覧**: `entities.md`
+- **データベースルール**: `.cursor/rules/database.mdc`
+- **プロジェクト基本情報**: `project_overview.md`
+
+---
+
+## 補足
+
+- 本プロジェクトは「現場を強くする安全教育・防衛アプリ」として、AI技術を活用した安全教育の「自分事化」と、改ざん不能な教育証拠の自動生成を実現することを目的としています。
+- オフライン環境での利用を前提としており、通信復帰時の自動同期機能が重要です。
+- 開発環境ではSQLite、本番環境ではPostgreSQLを使用します。
+- ORMはPeeWeeを使用し、データベース設計の詳細は `.cursor/rules/database.mdc` を参照してください。
