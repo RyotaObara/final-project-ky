@@ -1,0 +1,2094 @@
+---
+alwaysApply: false
+---
+
+# データベース設計ルール：KY-Boost（仮）
+
+## 概要
+
+KY-Boost（仮）のデータベース設計仕様。開発環境では **SQLite**、ORMは **PeeWee** を使用。
+
+## データベース概要
+
+- **DBMS**: SQLite（開発環境）
+- **ORM**: PeeWee
+- **文字コード**: UTF-8
+
+---
+
+## ER図
+
+```mermaid
+erDiagram
+    User ||--o{ Answer : "submits"
+    User ||--o{ QuizSession : "creates"
+    QuizSession ||--o{ GeneratedQuiz : "contains"
+    GeneratedQuiz ||--o{ Question : "has"
+    Question ||--o{ Answer : "receives"
+    User ||--|| UserLevelStatus : "has"
+    Role ||--o{ User : "has"
+    Team ||--o{ User : "has"
+    Site ||--o{ User : "belongs_to"
+```
+
+※ 完全なER図は `er_diagram.md` を参照
+
+---
+
+## テーブル一覧
+
+### マスタデータ（Master Data）
+
+1. **ユーザー・組織系**
+   - `users` (User)
+   - `roles` (Role)
+   - `teams` (Team)
+   - `sites` (Site)
+
+2. **コンテンツ・教育素材系**
+   - `quiz_templates` (QuizTemplate)
+   - `question_templates` (QuestionTemplate)
+   - `session_templates` (SessionTemplate)
+   - `hazard_categories` (HazardCategory)
+
+3. **ゲーミフィケーション系**
+   - `point_rules` (PointRule)
+   - `level_masters` (LevelMaster)
+   - `badge_masters` (BadgeMaster)
+   - `ranking_scope_masters` (RankingScopeMaster)
+
+4. **通知・承認・レポート・システム系**
+   - `notification_templates` (NotificationTemplate)
+   - `reminder_templates` (ReminderTemplate)
+   - `report_layouts` (ReportLayout)
+   - `approval_status_masters` (ApprovalStatusMaster)
+   - `configs` (Config)
+   - `legal_regulation_masters` (LegalRegulationMaster)
+
+### トランザクションデータ（Transaction Data）
+
+5. **ログイン・セッション系**
+   - `login_sessions` (LoginSession)
+   - `audit_logs` (AuditLog)
+   - `access_logs` (AccessLog)
+
+6. **クイズ・学習系**
+   - `photos` (Photo)
+   - `generated_quizzes` (GeneratedQuiz)
+   - `questions` (Question)
+   - `answers` (Answer)
+   - `offline_answers` (OfflineAnswer)
+   - `sync_jobs` (SyncJob)
+   - `learning_histories` (LearningHistory)
+
+7. **セッション・進捗管理系**
+   - `quiz_sessions` (QuizSession)
+   - `session_participants` (SessionParticipant)
+   - `session_progresses` (SessionProgress)
+   - `alerts` (Alert)
+
+8. **通知・リマインダー系**
+   - `reminder_send_histories` (ReminderSendHistory)
+   - `notifications` (Notification)
+
+9. **ゲーミフィケーション実績系**
+   - `point_transactions` (PointTransaction)
+   - `user_level_statuses` (UserLevelStatus)
+   - `user_badges` (UserBadge)
+   - `ranking_snapshots` (RankingSnapshot)
+
+10. **承認・レポート系**
+    - `approvals` (Approval)
+    - `reports` (Report)
+
+11. **リスク・インシデント系**
+    - `near_miss_reports` (NearMissReport)
+    - `incident_reports` (IncidentReport)
+
+### 中間テーブル（Many-to-Many）
+
+12. **多対多関係**
+    - `quiz_template_questions` (QuizTemplateQuestion)
+    - `session_template_quizzes` (SessionTemplateQuiz)
+    - `question_template_hazards` (QuestionTemplateHazard)
+    - `question_hazards` (QuestionHazard)
+
+---
+
+## 共通ルール
+
+### 型マッピング（PostgreSQL → SQLite）
+
+- `bigserial` → `INTEGER PRIMARY KEY AUTOINCREMENT`
+- `bigint` → `INTEGER`
+- `int` → `INTEGER`
+- `varchar(n)` → `VARCHAR(n)`
+- `text` → `TEXT`
+- `timestamptz` → `DATETIME`
+- `jsonb` → `TEXT` (JSON文字列として保存)
+- `boolean` → `INTEGER` (0/1)
+- `float` → `REAL`
+
+### 命名規則
+
+- テーブル名: スネークケース、複数形（例: `users`, `quiz_sessions`）
+- カラム名: スネークケース（例: `user_id`, `created_at`）
+- 外部キー: `参照先テーブル名_id`（例: `user_id`, `role_id`）
+
+### 共通カラム
+
+- `*_id`: `INTEGER PRIMARY KEY AUTOINCREMENT` (PK)
+- `created_at`: `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP`
+- `updated_at`: `DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP` (必要なテーブルのみ)
+
+---
+
+## 主要テーブル詳細設計
+
+### 1. users テーブル
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| user_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | ユーザーID |
+| name | VARCHAR(100) | NOT NULL | - | - | 氏名 |
+| email | VARCHAR(255) | NOT NULL | - | UNIQUE | メールアドレス |
+| password_hash | VARCHAR(255) | NOT NULL | - | - | パスワードハッシュ |
+| role_id | INTEGER | NOT NULL | - | FK→roles(role_id) | ロールID |
+| team_id | INTEGER | NOT NULL | - | FK→teams(team_id) | 班ID |
+| site_id | INTEGER | NOT NULL | - | FK→sites(site_id) | 現場ID |
+| account_status | VARCHAR(50) | NOT NULL | 'active' | CHECK | アカウント状態 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+| updated_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 更新日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (user_id)`
+- UNIQUE: `UNIQUE (email)`
+- `idx_user_role_id (role_id)`
+- `idx_user_team_id (team_id)`
+- `idx_user_site_id (site_id)`
+- `idx_user_account_status (account_status)`
+
+#### PeeWeeモデル実装例
+
+```python
+from peewee import *
+
+database = SqliteDatabase('ky_boost.db')
+
+class BaseModel(Model):
+    class Meta:
+        database = database
+
+class Role(BaseModel):
+    role_id = AutoField(primary_key=True)
+    role_name = CharField(max_length=50, unique=True)
+    description = TextField(null=True)
+    created_at = DateTimeField(default=datetime.now)
+
+class Team(BaseModel):
+    team_id = AutoField(primary_key=True)
+    team_name = CharField(max_length=100)
+    site_id = ForeignKeyField(Site, backref='teams')
+    leader_user_id = ForeignKeyField('User', null=True, backref='led_teams')
+    created_at = DateTimeField(default=datetime.now)
+
+class Site(BaseModel):
+    site_id = AutoField(primary_key=True)
+    site_name = CharField(max_length=100)
+    location = CharField(max_length=255, null=True)
+    company_name = CharField(max_length=255, null=True)
+    created_at = DateTimeField(default=datetime.now)
+
+class User(BaseModel):
+    user_id = AutoField(primary_key=True)
+    name = CharField(max_length=100)
+    email = CharField(max_length=255, unique=True)
+    password_hash = CharField(max_length=255)
+    role_id = ForeignKeyField(Role, backref='users')
+    team_id = ForeignKeyField(Team, backref='members')
+    site_id = ForeignKeyField(Site, backref='users')
+    account_status = CharField(max_length=50, default='active')
+    created_at = DateTimeField(default=datetime.now)
+    updated_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('role_id',), False),
+            (('team_id',), False),
+            (('site_id',), False),
+            (('account_status',), False),
+        )
+```
+
+---
+
+### 2. roles テーブル
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| role_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | ロールID |
+| role_name | VARCHAR(50) | NOT NULL | - | UNIQUE | ロール名 |
+| description | TEXT | NULL | - | - | 説明 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### PeeWeeモデル実装例
+
+```python
+class Role(BaseModel):
+    role_id = AutoField(primary_key=True)
+    role_name = CharField(max_length=50, unique=True)
+    description = TextField(null=True)
+    created_at = DateTimeField(default=datetime.now)
+```
+
+---
+
+### 3. teams テーブル
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| team_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | 班ID |
+| team_name | VARCHAR(100) | NOT NULL | - | - | 班名 |
+| site_id | INTEGER | NOT NULL | - | FK→sites(site_id) | 所属現場ID |
+| leader_user_id | INTEGER | NULL | - | FK→users(user_id) | 班長ユーザーID |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### PeeWeeモデル実装例
+
+```python
+class Team(BaseModel):
+    team_id = AutoField(primary_key=True)
+    team_name = CharField(max_length=100)
+    site_id = ForeignKeyField(Site, backref='teams')
+    leader_user_id = ForeignKeyField(User, null=True, backref='led_teams')
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('site_id',), False),
+            (('leader_user_id',), False),
+        )
+```
+
+---
+
+### 4. sites テーブル
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| site_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | 現場ID |
+| site_name | VARCHAR(100) | NOT NULL | - | - | 現場名 |
+| location | VARCHAR(255) | NULL | - | - | 所在地 |
+| company_name | VARCHAR(255) | NULL | - | - | 企業・事業所名 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### PeeWeeモデル実装例
+
+```python
+class Site(BaseModel):
+    site_id = AutoField(primary_key=True)
+    site_name = CharField(max_length=100)
+    location = CharField(max_length=255, null=True)
+    company_name = CharField(max_length=255, null=True)
+    created_at = DateTimeField(default=datetime.now)
+```
+
+---
+
+### 5. quiz_templates テーブル
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| quiz_template_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | クイズテンプレートID |
+| title | VARCHAR(200) | NOT NULL | - | - | タイトル |
+| description | TEXT | NULL | - | - | 説明 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### PeeWeeモデル実装例
+
+```python
+class QuizTemplate(BaseModel):
+    quiz_template_id = AutoField(primary_key=True)
+    title = CharField(max_length=200)
+    description = TextField(null=True)
+    created_at = DateTimeField(default=datetime.now)
+```
+
+---
+
+### 6. question_templates テーブル
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| question_template_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | 設問テンプレートID |
+| question_text | TEXT | NOT NULL | - | - | 設問文 |
+| options_json | TEXT | NOT NULL | - | - | 選択肢定義（JSON文字列） |
+| correct_answer | INTEGER | NOT NULL | - | - | 正解インデックス |
+| explanation | TEXT | NULL | - | - | 解説 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### PeeWeeモデル実装例
+
+```python
+import json
+
+class QuestionTemplate(BaseModel):
+    question_template_id = AutoField(primary_key=True)
+    question_text = TextField()
+    options_json = TextField()  # JSON文字列として保存
+    correct_answer = IntegerField()
+    explanation = TextField(null=True)
+    created_at = DateTimeField(default=datetime.now)
+    
+    def get_options(self):
+        """JSON文字列を辞書に変換"""
+        return json.loads(self.options_json) if self.options_json else []
+    
+    def set_options(self, options):
+        """辞書をJSON文字列に変換"""
+        self.options_json = json.dumps(options, ensure_ascii=False)
+```
+
+---
+
+### 7. quiz_sessions テーブル
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| session_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | セッションID |
+| site_id | INTEGER | NOT NULL | - | FK→sites(site_id) | 現場ID |
+| team_id | INTEGER | NULL | - | FK→teams(team_id) | 班ID |
+| created_by_user_id | INTEGER | NOT NULL | - | FK→users(user_id) | 作成者ユーザーID |
+| session_template_id | INTEGER | NULL | - | FK→session_templates(session_template_id) | セッションテンプレートID |
+| session_name | VARCHAR(200) | NOT NULL | - | - | セッション名 |
+| status | VARCHAR(50) | NOT NULL | 'pending' | - | 状態 |
+| start_date | DATETIME | NOT NULL | - | - | 開始日時 |
+| end_date | DATETIME | NOT NULL | - | - | 終了日時 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### PeeWeeモデル実装例
+
+```python
+class SessionTemplate(BaseModel):
+    session_template_id = AutoField(primary_key=True)
+    template_name = CharField(max_length=200)
+    description = TextField(null=True)
+    created_at = DateTimeField(default=datetime.now)
+
+class QuizSession(BaseModel):
+    session_id = AutoField(primary_key=True)
+    site_id = ForeignKeyField(Site, backref='sessions')
+    team_id = ForeignKeyField(Team, null=True, backref='sessions')
+    created_by_user_id = ForeignKeyField(User, backref='created_sessions')
+    session_template_id = ForeignKeyField(SessionTemplate, null=True, backref='sessions')
+    session_name = CharField(max_length=200)
+    status = CharField(max_length=50, default='pending')
+    start_date = DateTimeField()
+    end_date = DateTimeField()
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('site_id',), False),
+            (('team_id',), False),
+            (('created_by_user_id',), False),
+            (('status',), False),
+        )
+```
+
+---
+
+### 8. answers テーブル
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| answer_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | 回答ID |
+| user_id | INTEGER | NOT NULL | - | FK→users(user_id) | ユーザーID |
+| question_id | INTEGER | NOT NULL | - | FK→questions(question_id) | 設問ID |
+| selected_option | INTEGER | NOT NULL | - | - | 選択肢 |
+| is_correct | INTEGER | NOT NULL | 0 | - | 正解フラグ（0/1） |
+| answer_time_seconds | INTEGER | NOT NULL | 0 | - | 回答時間（秒） |
+| answered_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 回答日時 |
+
+#### PeeWeeモデル実装例
+
+```python
+class Question(BaseModel):
+    question_id = AutoField(primary_key=True)
+    quiz_id = ForeignKeyField('GeneratedQuiz', backref='questions')
+    question_template_id = ForeignKeyField(QuestionTemplate, null=True, backref='questions')
+    question_text = TextField()
+    options_json = TextField()
+    correct_answer = IntegerField()
+    created_at = DateTimeField(default=datetime.now)
+
+class Answer(BaseModel):
+    answer_id = AutoField(primary_key=True)
+    user_id = ForeignKeyField(User, backref='answers')
+    question_id = ForeignKeyField(Question, backref='answers')
+    selected_option = IntegerField()
+    is_correct = IntegerField(default=0)  # 0=False, 1=True
+    answer_time_seconds = IntegerField(default=0)
+    answered_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('user_id',), False),
+            (('question_id',), False),
+            (('answered_at',), False),
+        )
+```
+
+---
+
+### 9. point_transactions テーブル
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| point_tx_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | ポイント取引ID |
+| user_id | INTEGER | NOT NULL | - | FK→users(user_id) | ユーザーID |
+| point_rule_id | INTEGER | NOT NULL | - | FK→point_rules(point_rule_id) | ポイントルールID |
+| points | INTEGER | NOT NULL | 0 | - | ポイント数 |
+| reason | VARCHAR(255) | NULL | - | - | 理由 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### PeeWeeモデル実装例
+
+```python
+class PointRule(BaseModel):
+    point_rule_id = AutoField(primary_key=True)
+    rule_name = CharField(max_length=100, unique=True)
+    event_type = CharField(max_length=50)
+    points = IntegerField(default=0)
+    conditions_json = TextField(null=True)
+    created_at = DateTimeField(default=datetime.now)
+
+class PointTransaction(BaseModel):
+    point_tx_id = AutoField(primary_key=True)
+    user_id = ForeignKeyField(User, backref='point_transactions')
+    point_rule_id = ForeignKeyField(PointRule, backref='transactions')
+    points = IntegerField(default=0)
+    reason = CharField(max_length=255, null=True)
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('user_id',), False),
+            (('point_rule_id',), False),
+            (('created_at',), False),
+        )
+```
+
+---
+
+### 10. user_level_statuses テーブル
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| user_level_status_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | ユーザーレベル状態ID |
+| user_id | INTEGER | NOT NULL | - | FK→users(user_id), UNIQUE | ユーザーID |
+| level_id | INTEGER | NOT NULL | - | FK→level_masters(level_id) | レベルID |
+| experience_points | INTEGER | NOT NULL | 0 | - | 経験値 |
+| updated_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 更新日時 |
+
+#### PeeWeeモデル実装例
+
+```python
+class LevelMaster(BaseModel):
+    level_id = AutoField(primary_key=True)
+    level_name = CharField(max_length=50, unique=True)
+    min_experience = IntegerField(default=0)
+    max_experience = IntegerField()
+    created_at = DateTimeField(default=datetime.now)
+
+class UserLevelStatus(BaseModel):
+    user_level_status_id = AutoField(primary_key=True)
+    user_id = ForeignKeyField(User, unique=True, backref='level_status')
+    level_id = ForeignKeyField(LevelMaster, backref='user_statuses')
+    experience_points = IntegerField(default=0)
+    updated_at = DateTimeField(default=datetime.now)
+```
+
+---
+
+### 11. session_participants テーブル（中間テーブル）
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| session_participant_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | セッション参加者ID |
+| session_id | INTEGER | NOT NULL | - | FK→quiz_sessions(session_id) | セッションID |
+| user_id | INTEGER | NOT NULL | - | FK→users(user_id) | ユーザーID |
+| participation_type | VARCHAR(50) | NULL | - | - | 参加種別 |
+| invitation_status | VARCHAR(50) | NULL | - | - | 招待状態 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### 複合ユニーク制約
+
+- `UNIQUE (session_id, user_id)`
+
+#### PeeWeeモデル実装例
+
+```python
+class SessionParticipant(BaseModel):
+    session_participant_id = AutoField(primary_key=True)
+    session_id = ForeignKeyField(QuizSession, backref='participants')
+    user_id = ForeignKeyField(User, backref='session_participations')
+    participation_type = CharField(max_length=50, null=True)
+    invitation_status = CharField(max_length=50, null=True)
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('session_id', 'user_id'), True),  # UNIQUE制約
+        )
+```
+
+---
+
+### 12. hazard_categories テーブル
+
+#### 概要
+危険種別マスタ。転倒、墜落、感電などの危険箇所の分類を定義する。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| hazard_category_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | 危険種別ID |
+| category_name | VARCHAR(100) | NOT NULL | - | UNIQUE | 危険種別名 |
+| description | TEXT | NULL | - | - | 説明 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (hazard_category_id)`
+- UNIQUE: `UNIQUE (category_name)`
+
+#### PeeWeeモデル実装例
+
+```python
+class HazardCategory(BaseModel):
+    hazard_category_id = AutoField(primary_key=True)
+    category_name = CharField(max_length=100, unique=True)
+    description = TextField(null=True)
+    created_at = DateTimeField(default=datetime.now)
+```
+
+---
+
+### 13. session_templates テーブル
+
+#### 概要
+セッションテンプレート。過去セッションを基にした再利用用テンプレート。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| session_template_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | セッションテンプレートID |
+| template_name | VARCHAR(200) | NOT NULL | - | - | テンプレ名 |
+| description | TEXT | NULL | - | - | 説明 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (session_template_id)`
+- `idx_session_template_name (template_name)`
+
+#### PeeWeeモデル実装例
+
+```python
+class SessionTemplate(BaseModel):
+    session_template_id = AutoField(primary_key=True)
+    template_name = CharField(max_length=200)
+    description = TextField(null=True)
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('template_name',), False),
+        )
+```
+
+---
+
+### 14. badge_masters テーブル
+
+#### 概要
+バッジマスタ。連続実施日数や正答率などに応じて付与されるバッジ定義。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| badge_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | バッジID |
+| badge_name | VARCHAR(100) | NOT NULL | - | UNIQUE | バッジ名 |
+| icon_path | VARCHAR(255) | NULL | - | - | アイコンパス |
+| condition_json | TEXT | NULL | - | - | 付与条件式（JSON文字列） |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (badge_id)`
+- UNIQUE: `UNIQUE (badge_name)`
+
+#### PeeWeeモデル実装例
+
+```python
+import json
+
+class BadgeMaster(BaseModel):
+    badge_id = AutoField(primary_key=True)
+    badge_name = CharField(max_length=100, unique=True)
+    icon_path = CharField(max_length=255, null=True)
+    condition_json = TextField(null=True)  # JSON文字列として保存
+    created_at = DateTimeField(default=datetime.now)
+    
+    def get_condition(self):
+        """JSON文字列を辞書に変換"""
+        return json.loads(self.condition_json) if self.condition_json else {}
+    
+    def set_condition(self, condition):
+        """辞書をJSON文字列に変換"""
+        self.condition_json = json.dumps(condition, ensure_ascii=False)
+```
+
+---
+
+### 15. ranking_scope_masters テーブル
+
+#### 概要
+ランキング種別マスタ。ランキングの単位（個人／班／現場など）を定義する。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| ranking_scope_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | ランキングスコープID |
+| scope_name | VARCHAR(50) | NOT NULL | - | UNIQUE | スコープ名 |
+| description | TEXT | NULL | - | - | 説明 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (ranking_scope_id)`
+- UNIQUE: `UNIQUE (scope_name)`
+
+#### PeeWeeモデル実装例
+
+```python
+class RankingScopeMaster(BaseModel):
+    ranking_scope_id = AutoField(primary_key=True)
+    scope_name = CharField(max_length=50, unique=True)
+    description = TextField(null=True)
+    created_at = DateTimeField(default=datetime.now)
+```
+
+---
+
+### 16. notification_templates テーブル
+
+#### 概要
+通知テンプレート。通知・リマインダーで利用する文面テンプレート。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| notification_template_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | 通知テンプレID |
+| title_template | VARCHAR(200) | NOT NULL | - | - | タイトルテンプレ |
+| body_template | TEXT | NOT NULL | - | - | 本文テンプレ |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (notification_template_id)`
+- `idx_notification_template_title (title_template)`
+
+#### PeeWeeモデル実装例
+
+```python
+class NotificationTemplate(BaseModel):
+    notification_template_id = AutoField(primary_key=True)
+    title_template = CharField(max_length=200)
+    body_template = TextField()
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('title_template',), False),
+        )
+```
+
+---
+
+### 17. reminder_templates テーブル
+
+#### 概要
+リマインダーテンプレート。リマインダー専用の文面・条件テンプレート。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| reminder_template_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | リマインダーテンプレID |
+| title_template | VARCHAR(200) | NOT NULL | - | - | タイトルテンプレ |
+| body_template | TEXT | NOT NULL | - | - | 本文テンプレ |
+| timing_condition | TEXT | NOT NULL | - | - | 送信タイミング条件 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (reminder_template_id)`
+
+#### PeeWeeモデル実装例
+
+```python
+class ReminderTemplate(BaseModel):
+    reminder_template_id = AutoField(primary_key=True)
+    title_template = CharField(max_length=200)
+    body_template = TextField()
+    timing_condition = TextField()
+    created_at = DateTimeField(default=datetime.now)
+```
+
+---
+
+### 18. report_layouts テーブル
+
+#### 概要
+レポートレイアウト。PDF／CSV／Excel などレポートのレイアウト・出力項目構成を定義する。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| report_layout_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | レポートレイアウトID |
+| layout_name | VARCHAR(100) | NOT NULL | - | UNIQUE | レイアウト名 |
+| output_format | VARCHAR(20) | NOT NULL | 'pdf' | - | 出力形式 |
+| layout_config_json | TEXT | NOT NULL | - | - | レイアウト設定（JSON文字列） |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (report_layout_id)`
+- UNIQUE: `UNIQUE (layout_name)`
+- `idx_report_layout_output_format (output_format)`
+
+#### PeeWeeモデル実装例
+
+```python
+class ReportLayout(BaseModel):
+    report_layout_id = AutoField(primary_key=True)
+    layout_name = CharField(max_length=100, unique=True)
+    output_format = CharField(max_length=20, default='pdf')
+    layout_config_json = TextField()  # JSON文字列として保存
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('output_format',), False),
+        )
+    
+    def get_layout_config(self):
+        """JSON文字列を辞書に変換"""
+        return json.loads(self.layout_config_json) if self.layout_config_json else {}
+    
+    def set_layout_config(self, config):
+        """辞書をJSON文字列に変換"""
+        self.layout_config_json = json.dumps(config, ensure_ascii=False)
+```
+
+---
+
+### 19. approval_status_masters テーブル
+
+#### 概要
+承認ステータスマスタ。承認待ち／承認済／差戻しなどのステータスを定義する。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| approval_status_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | 承認ステータスID |
+| status_name | VARCHAR(50) | NOT NULL | - | UNIQUE | ステータス名 |
+| description | TEXT | NULL | - | - | 説明 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (approval_status_id)`
+- UNIQUE: `UNIQUE (status_name)`
+
+#### PeeWeeモデル実装例
+
+```python
+class ApprovalStatusMaster(BaseModel):
+    approval_status_id = AutoField(primary_key=True)
+    status_name = CharField(max_length=50, unique=True)
+    description = TextField(null=True)
+    created_at = DateTimeField(default=datetime.now)
+```
+
+---
+
+### 20. configs テーブル
+
+#### 概要
+システム設定。システム全体の設定値をキー・値形式で保持。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| config_key | VARCHAR(100) | NOT NULL | - | PK | 設定キー |
+| config_value | TEXT | NOT NULL | - | - | 設定値 |
+| description | TEXT | NULL | - | - | 説明 |
+| updated_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 更新日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (config_key)`
+
+#### PeeWeeモデル実装例
+
+```python
+class Config(BaseModel):
+    config_key = CharField(max_length=100, primary_key=True)
+    config_value = TextField()
+    description = TextField(null=True)
+    updated_at = DateTimeField(default=datetime.now)
+```
+
+---
+
+### 21. legal_regulation_masters テーブル
+
+#### 概要
+法令・規制マスタ。適用法規・規制（労働安全衛生法など）を定義する。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| regulation_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | 規制ID |
+| regulation_name | VARCHAR(200) | NOT NULL | - | UNIQUE | 法令名 |
+| description | TEXT | NULL | - | - | 説明 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (regulation_id)`
+- UNIQUE: `UNIQUE (regulation_name)`
+
+#### PeeWeeモデル実装例
+
+```python
+class LegalRegulationMaster(BaseModel):
+    regulation_id = AutoField(primary_key=True)
+    regulation_name = CharField(max_length=200, unique=True)
+    description = TextField(null=True)
+    created_at = DateTimeField(default=datetime.now)
+```
+
+---
+
+### 22. login_sessions テーブル
+
+#### 概要
+ログインセッション。ユーザーのログインセッション情報を保持。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| session_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | セッションID |
+| user_id | INTEGER | NOT NULL | - | FK→users(user_id) | ユーザーID |
+| login_method | VARCHAR(50) | NOT NULL | - | - | ログイン方法 |
+| client_info | VARCHAR(255) | NULL | - | - | クライアント情報 |
+| started_at | DATETIME | NOT NULL | - | - | 開始時刻 |
+| expires_at | DATETIME | NOT NULL | - | - | 有効期限 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (session_id)`
+- `idx_login_session_user_id (user_id)`
+- `idx_login_session_expires_at (expires_at)`
+
+#### PeeWeeモデル実装例
+
+```python
+class LoginSession(BaseModel):
+    session_id = AutoField(primary_key=True)
+    user_id = ForeignKeyField(User, backref='login_sessions')
+    login_method = CharField(max_length=50)
+    client_info = CharField(max_length=255, null=True)
+    started_at = DateTimeField()
+    expires_at = DateTimeField()
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('user_id',), False),
+            (('expires_at',), False),
+        )
+```
+
+---
+
+### 23. audit_logs テーブル
+
+#### 概要
+監査ログ。重要操作（承認、レポート生成、設定変更など）の履歴。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| audit_log_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | 監査ログID |
+| user_id | INTEGER | NOT NULL | - | FK→users(user_id) | ユーザーID |
+| operation_type | VARCHAR(50) | NOT NULL | - | - | 操作種別 |
+| target_resource | VARCHAR(255) | NULL | - | - | 対象リソース |
+| details_json | TEXT | NULL | - | - | 詳細情報（JSON文字列） |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (audit_log_id)`
+- `idx_audit_log_user_id (user_id)`
+- `idx_audit_log_operation_type (operation_type)`
+- `idx_audit_log_created_at (created_at)`
+
+#### PeeWeeモデル実装例
+
+```python
+class AuditLog(BaseModel):
+    audit_log_id = AutoField(primary_key=True)
+    user_id = ForeignKeyField(User, backref='audit_logs')
+    operation_type = CharField(max_length=50)
+    target_resource = CharField(max_length=255, null=True)
+    details_json = TextField(null=True)  # JSON文字列として保存
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('user_id',), False),
+            (('operation_type',), False),
+            (('created_at',), False),
+        )
+```
+
+---
+
+### 24. access_logs テーブル
+
+#### 概要
+アクセスログ。画面アクセスや API リクエストの履歴。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| access_log_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | アクセスログID |
+| user_id | INTEGER | NULL | - | FK→users(user_id) | ユーザーID |
+| url | VARCHAR(500) | NOT NULL | - | - | URL |
+| method | VARCHAR(10) | NOT NULL | - | - | HTTPメソッド |
+| response_code | INTEGER | NOT NULL | - | - | 応答コード |
+| duration_ms | INTEGER | NOT NULL | 0 | - | 所要時間（ミリ秒） |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (access_log_id)`
+- `idx_access_log_user_id (user_id)`
+- `idx_access_log_created_at (created_at)`
+
+#### PeeWeeモデル実装例
+
+```python
+class AccessLog(BaseModel):
+    access_log_id = AutoField(primary_key=True)
+    user_id = ForeignKeyField(User, null=True, backref='access_logs')
+    url = CharField(max_length=500)
+    method = CharField(max_length=10)
+    response_code = IntegerField()
+    duration_ms = IntegerField(default=0)
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('user_id',), False),
+            (('created_at',), False),
+        )
+```
+
+---
+
+### 25. photos テーブル
+
+#### 概要
+現場写真。ユーザーがアップロードした現場写真のメタ情報。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| photo_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | 写真ID |
+| user_id | INTEGER | NOT NULL | - | FK→users(user_id) | ユーザーID |
+| site_id | INTEGER | NOT NULL | - | FK→sites(site_id) | 現場ID |
+| file_path | VARCHAR(500) | NOT NULL | - | - | ファイルパス |
+| taken_at | DATETIME | NULL | - | - | 撮影日時 |
+| uploaded_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | アップロード日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (photo_id)`
+- `idx_photo_user_id (user_id)`
+- `idx_photo_site_id (site_id)`
+
+#### PeeWeeモデル実装例
+
+```python
+class Photo(BaseModel):
+    photo_id = AutoField(primary_key=True)
+    user_id = ForeignKeyField(User, backref='photos')
+    site_id = ForeignKeyField(Site, backref='photos')
+    file_path = CharField(max_length=500)
+    taken_at = DateTimeField(null=True)
+    uploaded_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('user_id',), False),
+            (('site_id',), False),
+        )
+```
+
+---
+
+### 26. generated_quizzes テーブル
+
+#### 概要
+生成クイズ。写真やテンプレートから生成されたクイズのインスタンス。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| quiz_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | クイズID |
+| photo_id | INTEGER | NULL | - | FK→photos(photo_id) | 写真ID |
+| quiz_template_id | INTEGER | NULL | - | FK→quiz_templates(quiz_template_id) | クイズテンプレートID |
+| session_id | INTEGER | NULL | - | FK→quiz_sessions(session_id) | セッションID |
+| title | VARCHAR(200) | NOT NULL | - | - | タイトル |
+| generated_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 生成日時 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (quiz_id)`
+- `idx_generated_quiz_photo_id (photo_id)`
+- `idx_generated_quiz_template_id (quiz_template_id)`
+- `idx_generated_quiz_session_id (session_id)`
+
+#### PeeWeeモデル実装例
+
+```python
+class GeneratedQuiz(BaseModel):
+    quiz_id = AutoField(primary_key=True)
+    photo_id = ForeignKeyField(Photo, null=True, backref='generated_quizzes')
+    quiz_template_id = ForeignKeyField(QuizTemplate, null=True, backref='generated_quizzes')
+    session_id = ForeignKeyField(QuizSession, null=True, backref='generated_quizzes')
+    title = CharField(max_length=200)
+    generated_at = DateTimeField(default=datetime.now)
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('photo_id',), False),
+            (('quiz_template_id',), False),
+            (('session_id',), False),
+        )
+```
+
+---
+
+### 27. questions テーブル
+
+#### 概要
+設問インスタンス。生成クイズ内の各設問インスタンス。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| question_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | 設問ID |
+| quiz_id | INTEGER | NOT NULL | - | FK→generated_quizzes(quiz_id) | クイズID |
+| question_template_id | INTEGER | NULL | - | FK→question_templates(question_template_id) | 設問テンプレートID |
+| question_text | TEXT | NOT NULL | - | - | 設問文 |
+| options_json | TEXT | NOT NULL | - | - | 選択肢定義（JSON文字列） |
+| correct_answer | INTEGER | NOT NULL | - | - | 正解インデックス |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (question_id)`
+- `idx_question_quiz_id (quiz_id)`
+- `idx_question_template_id (question_template_id)`
+
+#### PeeWeeモデル実装例
+
+```python
+class Question(BaseModel):
+    question_id = AutoField(primary_key=True)
+    quiz_id = ForeignKeyField(GeneratedQuiz, backref='questions')
+    question_template_id = ForeignKeyField(QuestionTemplate, null=True, backref='questions')
+    question_text = TextField()
+    options_json = TextField()  # JSON文字列として保存
+    correct_answer = IntegerField()
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('quiz_id',), False),
+            (('question_template_id',), False),
+        )
+    
+    def get_options(self):
+        """JSON文字列を辞書に変換"""
+        return json.loads(self.options_json) if self.options_json else []
+    
+    def set_options(self, options):
+        """辞書をJSON文字列に変換"""
+        self.options_json = json.dumps(options, ensure_ascii=False)
+```
+
+---
+
+### 28. offline_answers テーブル
+
+#### 概要
+オフライン回答キュー。オフライン環境で一時保存された回答データ。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| offline_answer_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | オフライン回答ID |
+| user_id | INTEGER | NOT NULL | - | FK→users(user_id) | ユーザーID |
+| question_id | INTEGER | NOT NULL | - | FK→questions(question_id) | 設問ID |
+| selected_option | INTEGER | NOT NULL | - | - | 選択肢 |
+| saved_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 保存日時 |
+| synced_at | DATETIME | NULL | - | - | 同期日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (offline_answer_id)`
+- `idx_offline_answer_user_id (user_id)`
+- `idx_offline_answer_question_id (question_id)`
+- `idx_offline_answer_synced_at (synced_at)`
+
+#### PeeWeeモデル実装例
+
+```python
+class OfflineAnswer(BaseModel):
+    offline_answer_id = AutoField(primary_key=True)
+    user_id = ForeignKeyField(User, backref='offline_answers')
+    question_id = ForeignKeyField(Question, backref='offline_answers')
+    selected_option = IntegerField()
+    saved_at = DateTimeField(default=datetime.now)
+    synced_at = DateTimeField(null=True)
+    
+    class Meta:
+        indexes = (
+            (('user_id',), False),
+            (('question_id',), False),
+            (('synced_at',), False),
+        )
+```
+
+---
+
+### 29. sync_jobs テーブル
+
+#### 概要
+同期ジョブ。オフライン回答やその他データの同期処理単位。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| sync_job_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | 同期ジョブID |
+| user_id | INTEGER | NOT NULL | - | FK→users(user_id) | ユーザーID |
+| job_type | VARCHAR(50) | NOT NULL | - | - | ジョブ種別 |
+| status | VARCHAR(50) | NOT NULL | 'pending' | - | ステータス |
+| record_count | INTEGER | NOT NULL | 0 | - | レコード数 |
+| started_at | DATETIME | NULL | - | - | 開始時刻 |
+| completed_at | DATETIME | NULL | - | - | 完了時刻 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (sync_job_id)`
+- `idx_sync_job_user_id (user_id)`
+- `idx_sync_job_status (status)`
+
+#### PeeWeeモデル実装例
+
+```python
+class SyncJob(BaseModel):
+    sync_job_id = AutoField(primary_key=True)
+    user_id = ForeignKeyField(User, backref='sync_jobs')
+    job_type = CharField(max_length=50)
+    status = CharField(max_length=50, default='pending')
+    record_count = IntegerField(default=0)
+    started_at = DateTimeField(null=True)
+    completed_at = DateTimeField(null=True)
+    
+    class Meta:
+        indexes = (
+            (('user_id',), False),
+            (('status',), False),
+        )
+```
+
+---
+
+### 30. learning_histories テーブル
+
+#### 概要
+学習履歴。ユーザーの学習結果を集約した履歴。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| learning_history_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | 学習履歴ID |
+| user_id | INTEGER | NOT NULL | - | FK→users(user_id) | ユーザーID |
+| session_id | INTEGER | NULL | - | FK→quiz_sessions(session_id) | セッションID |
+| total_questions | INTEGER | NOT NULL | 0 | - | 総設問数 |
+| correct_answers | INTEGER | NOT NULL | 0 | - | 正解数 |
+| correct_rate | REAL | NOT NULL | 0.0 | - | 正答率 |
+| completed_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 完了日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (learning_history_id)`
+- `idx_learning_history_user_id (user_id)`
+- `idx_learning_history_session_id (session_id)`
+- `idx_learning_history_completed_at (completed_at)`
+
+#### PeeWeeモデル実装例
+
+```python
+class LearningHistory(BaseModel):
+    learning_history_id = AutoField(primary_key=True)
+    user_id = ForeignKeyField(User, backref='learning_histories')
+    session_id = ForeignKeyField(QuizSession, null=True, backref='learning_histories')
+    total_questions = IntegerField(default=0)
+    correct_answers = IntegerField(default=0)
+    correct_rate = FloatField(default=0.0)
+    completed_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('user_id',), False),
+            (('session_id',), False),
+            (('completed_at',), False),
+        )
+```
+
+---
+
+### 31. session_progresses テーブル
+
+#### 概要
+セッション進捗。セッション×ユーザー単位の進捗情報。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| session_progress_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | セッション進捗ID |
+| session_id | INTEGER | NOT NULL | - | FK→quiz_sessions(session_id) | セッションID |
+| user_id | INTEGER | NOT NULL | - | FK→users(user_id) | ユーザーID |
+| completion_status | VARCHAR(50) | NOT NULL | 'not_started' | - | 完了状態 |
+| answered_count | INTEGER | NOT NULL | 0 | - | 回答数 |
+| correct_rate | REAL | NOT NULL | 0.0 | - | 正答率 |
+| last_answered_at | DATETIME | NULL | - | - | 最終回答時刻 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (session_progress_id)`
+- `idx_session_progress_session_id (session_id)`
+- `idx_session_progress_user_id (user_id)`
+- UNIQUE: `UNIQUE (session_id, user_id)`
+
+#### PeeWeeモデル実装例
+
+```python
+class SessionProgress(BaseModel):
+    session_progress_id = AutoField(primary_key=True)
+    session_id = ForeignKeyField(QuizSession, backref='progresses')
+    user_id = ForeignKeyField(User, backref='session_progresses')
+    completion_status = CharField(max_length=50, default='not_started')
+    answered_count = IntegerField(default=0)
+    correct_rate = FloatField(default=0.0)
+    last_answered_at = DateTimeField(null=True)
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('session_id',), False),
+            (('user_id',), False),
+            (('session_id', 'user_id'), True),  # UNIQUE制約
+        )
+```
+
+---
+
+### 32. alerts テーブル
+
+#### 概要
+アラート。異常回答時間や未実施者などに対するアラート履歴。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| alert_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | アラートID |
+| user_id | INTEGER | NULL | - | FK→users(user_id) | ユーザーID |
+| session_id | INTEGER | NULL | - | FK→quiz_sessions(session_id) | セッションID |
+| alert_type | VARCHAR(50) | NOT NULL | - | - | アラート種別 |
+| message | TEXT | NOT NULL | - | - | メッセージ |
+| status | VARCHAR(50) | NOT NULL | 'active' | - | ステータス |
+| occurred_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 発生時刻 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (alert_id)`
+- `idx_alert_user_id (user_id)`
+- `idx_alert_session_id (session_id)`
+- `idx_alert_status (status)`
+- `idx_alert_occurred_at (occurred_at)`
+
+#### PeeWeeモデル実装例
+
+```python
+class Alert(BaseModel):
+    alert_id = AutoField(primary_key=True)
+    user_id = ForeignKeyField(User, null=True, backref='alerts')
+    session_id = ForeignKeyField(QuizSession, null=True, backref='alerts')
+    alert_type = CharField(max_length=50)
+    message = TextField()
+    status = CharField(max_length=50, default='active')
+    occurred_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('user_id',), False),
+            (('session_id',), False),
+            (('status',), False),
+            (('occurred_at',), False),
+        )
+```
+
+---
+
+### 33. reminder_send_histories テーブル
+
+#### 概要
+リマインダー送信履歴。リマインダー送信の履歴。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| reminder_send_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | リマインダー送信ID |
+| sender_user_id | INTEGER | NOT NULL | - | FK→users(user_id) | 送信者ユーザーID |
+| reminder_template_id | INTEGER | NOT NULL | - | FK→reminder_templates(reminder_template_id) | リマインダーテンプレートID |
+| target_user_id | INTEGER | NULL | - | FK→users(user_id) | 対象ユーザーID |
+| send_result | VARCHAR(50) | NOT NULL | - | - | 送信結果 |
+| sent_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 送信日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (reminder_send_id)`
+- `idx_reminder_send_sender_user_id (sender_user_id)`
+- `idx_reminder_send_template_id (reminder_template_id)`
+- `idx_reminder_send_target_user_id (target_user_id)`
+
+#### PeeWeeモデル実装例
+
+```python
+class ReminderSendHistory(BaseModel):
+    reminder_send_id = AutoField(primary_key=True)
+    sender_user_id = ForeignKeyField(User, backref='sent_reminders')
+    reminder_template_id = ForeignKeyField(ReminderTemplate, backref='send_histories')
+    target_user_id = ForeignKeyField(User, null=True, backref='received_reminders')
+    send_result = CharField(max_length=50)
+    sent_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('sender_user_id',), False),
+            (('reminder_template_id',), False),
+            (('target_user_id',), False),
+        )
+```
+
+---
+
+### 34. notifications テーブル
+
+#### 概要
+ユーザー通知。各ユーザーに配信された通知インスタンス。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| notification_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | 通知ID |
+| user_id | INTEGER | NOT NULL | - | FK→users(user_id) | ユーザーID |
+| session_id | INTEGER | NULL | - | FK→quiz_sessions(session_id) | セッションID |
+| notification_template_id | INTEGER | NULL | - | FK→notification_templates(notification_template_id) | 通知テンプレートID |
+| title | VARCHAR(200) | NOT NULL | - | - | タイトル |
+| body | TEXT | NOT NULL | - | - | 本文 |
+| is_read | INTEGER | NOT NULL | 0 | - | 既読フラグ（0/1） |
+| sent_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 送信日時 |
+| read_at | DATETIME | NULL | - | - | 既読日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (notification_id)`
+- `idx_notification_user_id (user_id)`
+- `idx_notification_session_id (session_id)`
+- `idx_notification_is_read (is_read)`
+- `idx_notification_sent_at (sent_at)`
+
+#### PeeWeeモデル実装例
+
+```python
+class Notification(BaseModel):
+    notification_id = AutoField(primary_key=True)
+    user_id = ForeignKeyField(User, backref='notifications')
+    session_id = ForeignKeyField(QuizSession, null=True, backref='notifications')
+    notification_template_id = ForeignKeyField(NotificationTemplate, null=True, backref='notifications')
+    title = CharField(max_length=200)
+    body = TextField()
+    is_read = IntegerField(default=0)  # 0=False, 1=True
+    sent_at = DateTimeField(default=datetime.now)
+    read_at = DateTimeField(null=True)
+    
+    class Meta:
+        indexes = (
+            (('user_id',), False),
+            (('session_id',), False),
+            (('is_read',), False),
+            (('sent_at',), False),
+        )
+```
+
+---
+
+### 35. user_badges テーブル
+
+#### 概要
+ユーザーバッジ。条件達成によりユーザーへ付与されたバッジ履歴。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| user_badge_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | ユーザーバッジID |
+| user_id | INTEGER | NOT NULL | - | FK→users(user_id) | ユーザーID |
+| badge_id | INTEGER | NOT NULL | - | FK→badge_masters(badge_id) | バッジID |
+| awarded_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 付与日時 |
+| achievement_condition | TEXT | NULL | - | - | 達成条件 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (user_badge_id)`
+- `idx_user_badge_user_id (user_id)`
+- `idx_user_badge_badge_id (badge_id)`
+- UNIQUE: `UNIQUE (user_id, badge_id)`
+
+#### PeeWeeモデル実装例
+
+```python
+class UserBadge(BaseModel):
+    user_badge_id = AutoField(primary_key=True)
+    user_id = ForeignKeyField(User, backref='user_badges')
+    badge_id = ForeignKeyField(BadgeMaster, backref='user_badges')
+    awarded_at = DateTimeField(default=datetime.now)
+    achievement_condition = TextField(null=True)
+    
+    class Meta:
+        indexes = (
+            (('user_id',), False),
+            (('badge_id',), False),
+            (('user_id', 'badge_id'), True),  # UNIQUE制約
+        )
+```
+
+---
+
+### 36. ranking_snapshots テーブル
+
+#### 概要
+ランキングスナップショット。ある期間・スコープ（個人／班／現場）におけるランキング結果のスナップショット。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| ranking_snapshot_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | ランキングスナップショットID |
+| user_id | INTEGER | NOT NULL | - | FK→users(user_id) | ユーザーID |
+| ranking_scope_id | INTEGER | NOT NULL | - | FK→ranking_scope_masters(ranking_scope_id) | ランキングスコープID |
+| rank | INTEGER | NOT NULL | - | - | 順位 |
+| score | INTEGER | NOT NULL | 0 | - | スコア |
+| snapshot_date | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | スナップショット日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (ranking_snapshot_id)`
+- `idx_ranking_snapshot_user_id (user_id)`
+- `idx_ranking_snapshot_scope_id (ranking_scope_id)`
+- `idx_ranking_snapshot_date (snapshot_date)`
+
+#### PeeWeeモデル実装例
+
+```python
+class RankingSnapshot(BaseModel):
+    ranking_snapshot_id = AutoField(primary_key=True)
+    user_id = ForeignKeyField(User, backref='ranking_snapshots')
+    ranking_scope_id = ForeignKeyField(RankingScopeMaster, backref='snapshots')
+    rank = IntegerField()
+    score = IntegerField(default=0)
+    snapshot_date = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('user_id',), False),
+            (('ranking_scope_id',), False),
+            (('snapshot_date',), False),
+        )
+```
+
+---
+
+### 37. approvals テーブル
+
+#### 概要
+セッション承認。セッションの承認履歴。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| approval_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | 承認ID |
+| session_id | INTEGER | NOT NULL | - | FK→quiz_sessions(session_id) | セッションID |
+| approver_user_id | INTEGER | NOT NULL | - | FK→users(user_id) | 承認者ユーザーID |
+| approval_status_id | INTEGER | NOT NULL | - | FK→approval_status_masters(approval_status_id) | 承認ステータスID |
+| comment | TEXT | NULL | - | - | コメント |
+| digital_signature | VARCHAR(500) | NULL | - | - | 電子署名 |
+| hash_value | VARCHAR(255) | NULL | - | - | ハッシュ値 |
+| approved_at | DATETIME | NULL | - | - | 承認日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (approval_id)`
+- `idx_approval_session_id (session_id)`
+- `idx_approval_approver_user_id (approver_user_id)`
+- `idx_approval_status_id (approval_status_id)`
+
+#### PeeWeeモデル実装例
+
+```python
+class Approval(BaseModel):
+    approval_id = AutoField(primary_key=True)
+    session_id = ForeignKeyField(QuizSession, backref='approvals')
+    approver_user_id = ForeignKeyField(User, backref='approvals')
+    approval_status_id = ForeignKeyField(ApprovalStatusMaster, backref='approvals')
+    comment = TextField(null=True)
+    digital_signature = CharField(max_length=500, null=True)
+    hash_value = CharField(max_length=255, null=True)
+    approved_at = DateTimeField(null=True)
+    
+    class Meta:
+        indexes = (
+            (('session_id',), False),
+            (('approver_user_id',), False),
+            (('approval_status_id',), False),
+        )
+```
+
+---
+
+### 38. reports テーブル
+
+#### 概要
+生成レポート。生成されたレポート（PDF／CSV／Excel など）のメタ情報。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| report_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | レポートID |
+| session_id | INTEGER | NULL | - | FK→quiz_sessions(session_id) | セッションID |
+| site_id | INTEGER | NULL | - | FK→sites(site_id) | 現場ID |
+| report_layout_id | INTEGER | NOT NULL | - | FK→report_layouts(report_layout_id) | レポートレイアウトID |
+| regulation_id | INTEGER | NULL | - | FK→legal_regulation_masters(regulation_id) | 規制ID |
+| file_path | VARCHAR(500) | NOT NULL | - | - | ファイルパス |
+| output_format | VARCHAR(20) | NOT NULL | 'pdf' | - | 出力形式 |
+| generated_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 生成日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (report_id)`
+- `idx_report_session_id (session_id)`
+- `idx_report_site_id (site_id)`
+- `idx_report_layout_id (report_layout_id)`
+
+#### PeeWeeモデル実装例
+
+```python
+class Report(BaseModel):
+    report_id = AutoField(primary_key=True)
+    session_id = ForeignKeyField(QuizSession, null=True, backref='reports')
+    site_id = ForeignKeyField(Site, null=True, backref='reports')
+    report_layout_id = ForeignKeyField(ReportLayout, backref='reports')
+    regulation_id = ForeignKeyField(LegalRegulationMaster, null=True, backref='reports')
+    file_path = CharField(max_length=500)
+    output_format = CharField(max_length=20, default='pdf')
+    generated_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('session_id',), False),
+            (('site_id',), False),
+            (('report_layout_id',), False),
+        )
+```
+
+---
+
+### 39. near_miss_reports テーブル
+
+#### 概要
+ヒヤリハット報告。ユーザーによるヒヤリハット報告。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| near_miss_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | ヒヤリハットID |
+| user_id | INTEGER | NOT NULL | - | FK→users(user_id) | ユーザーID |
+| site_id | INTEGER | NOT NULL | - | FK→sites(site_id) | 現場ID |
+| hazard_category_id | INTEGER | NULL | - | FK→hazard_categories(hazard_category_id) | 危険種別ID |
+| occurred_at | DATETIME | NOT NULL | - | - | 発生日時 |
+| location | VARCHAR(255) | NULL | - | - | 場所 |
+| description | TEXT | NOT NULL | - | - | 状況説明 |
+| reported_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 報告日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (near_miss_id)`
+- `idx_near_miss_user_id (user_id)`
+- `idx_near_miss_site_id (site_id)`
+- `idx_near_miss_hazard_category_id (hazard_category_id)`
+- `idx_near_miss_reported_at (reported_at)`
+
+#### PeeWeeモデル実装例
+
+```python
+class NearMissReport(BaseModel):
+    near_miss_id = AutoField(primary_key=True)
+    user_id = ForeignKeyField(User, backref='near_miss_reports')
+    site_id = ForeignKeyField(Site, backref='near_miss_reports')
+    hazard_category_id = ForeignKeyField(HazardCategory, null=True, backref='near_miss_reports')
+    occurred_at = DateTimeField()
+    location = CharField(max_length=255, null=True)
+    description = TextField()
+    reported_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('user_id',), False),
+            (('site_id',), False),
+            (('hazard_category_id',), False),
+            (('reported_at',), False),
+        )
+```
+
+---
+
+### 40. incident_reports テーブル
+
+#### 概要
+事故・インシデント報告。実際の事故・インシデントに関する報告。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| incident_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | インシデントID |
+| user_id | INTEGER | NOT NULL | - | FK→users(user_id) | ユーザーID |
+| site_id | INTEGER | NOT NULL | - | FK→sites(site_id) | 現場ID |
+| severity | VARCHAR(50) | NOT NULL | - | - | 重大度 |
+| damage_description | TEXT | NULL | - | - | 被害内容 |
+| countermeasure | TEXT | NULL | - | - | 対策内容 |
+| occurred_at | DATETIME | NOT NULL | - | - | 発生日時 |
+| reported_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 報告日時 |
+
+#### インデックス
+
+- PK: `PRIMARY KEY (incident_id)`
+- `idx_incident_user_id (user_id)`
+- `idx_incident_site_id (site_id)`
+- `idx_incident_severity (severity)`
+- `idx_incident_reported_at (reported_at)`
+
+#### PeeWeeモデル実装例
+
+```python
+class IncidentReport(BaseModel):
+    incident_id = AutoField(primary_key=True)
+    user_id = ForeignKeyField(User, backref='incident_reports')
+    site_id = ForeignKeyField(Site, backref='incident_reports')
+    severity = CharField(max_length=50)
+    damage_description = TextField(null=True)
+    countermeasure = TextField(null=True)
+    occurred_at = DateTimeField()
+    reported_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('user_id',), False),
+            (('site_id',), False),
+            (('severity',), False),
+            (('reported_at',), False),
+        )
+```
+
+---
+
+### 41. quiz_template_questions テーブル（中間テーブル）
+
+#### 概要
+クイズテンプレートと設問テンプレートの多対多関係を表現する中間テーブル。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| quiz_template_question_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | クイズテンプレート設問ID |
+| quiz_template_id | INTEGER | NOT NULL | - | FK→quiz_templates(quiz_template_id) | クイズテンプレートID |
+| question_template_id | INTEGER | NOT NULL | - | FK→question_templates(question_template_id) | 設問テンプレートID |
+| display_order | INTEGER | NOT NULL | 0 | - | 表示順序 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### 複合ユニーク制約
+
+- `UNIQUE (quiz_template_id, question_template_id)`
+
+#### インデックス
+
+- PK: `PRIMARY KEY (quiz_template_question_id)`
+- `idx_quiz_template_question_quiz_template_id (quiz_template_id)`
+- `idx_quiz_template_question_question_template_id (question_template_id)`
+
+#### PeeWeeモデル実装例
+
+```python
+class QuizTemplateQuestion(BaseModel):
+    quiz_template_question_id = AutoField(primary_key=True)
+    quiz_template_id = ForeignKeyField(QuizTemplate, backref='quiz_template_questions')
+    question_template_id = ForeignKeyField(QuestionTemplate, backref='quiz_template_questions')
+    display_order = IntegerField(default=0)
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('quiz_template_id',), False),
+            (('question_template_id',), False),
+            (('quiz_template_id', 'question_template_id'), True),  # UNIQUE制約
+        )
+```
+
+---
+
+### 42. session_template_quizzes テーブル（中間テーブル）
+
+#### 概要
+セッションテンプレートとクイズテンプレートの多対多関係を表現する中間テーブル。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| session_template_quiz_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | セッションテンプレートクイズID |
+| session_template_id | INTEGER | NOT NULL | - | FK→session_templates(session_template_id) | セッションテンプレートID |
+| quiz_template_id | INTEGER | NOT NULL | - | FK→quiz_templates(quiz_template_id) | クイズテンプレートID |
+| display_order | INTEGER | NOT NULL | 0 | - | 表示順序 |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### 複合ユニーク制約
+
+- `UNIQUE (session_template_id, quiz_template_id)`
+
+#### インデックス
+
+- PK: `PRIMARY KEY (session_template_quiz_id)`
+- `idx_session_template_quiz_session_template_id (session_template_id)`
+- `idx_session_template_quiz_quiz_template_id (quiz_template_id)`
+
+#### PeeWeeモデル実装例
+
+```python
+class SessionTemplateQuiz(BaseModel):
+    session_template_quiz_id = AutoField(primary_key=True)
+    session_template_id = ForeignKeyField(SessionTemplate, backref='session_template_quizzes')
+    quiz_template_id = ForeignKeyField(QuizTemplate, backref='session_template_quizzes')
+    display_order = IntegerField(default=0)
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('session_template_id',), False),
+            (('quiz_template_id',), False),
+            (('session_template_id', 'quiz_template_id'), True),  # UNIQUE制約
+        )
+```
+
+---
+
+### 43. question_template_hazards テーブル（中間テーブル）
+
+#### 概要
+設問テンプレートと危険種別の多対多関係を表現する中間テーブル。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| question_template_hazard_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | 設問テンプレート危険種別ID |
+| question_template_id | INTEGER | NOT NULL | - | FK→question_templates(question_template_id) | 設問テンプレートID |
+| hazard_category_id | INTEGER | NOT NULL | - | FK→hazard_categories(hazard_category_id) | 危険種別ID |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### 複合ユニーク制約
+
+- `UNIQUE (question_template_id, hazard_category_id)`
+
+#### インデックス
+
+- PK: `PRIMARY KEY (question_template_hazard_id)`
+- `idx_question_template_hazard_question_template_id (question_template_id)`
+- `idx_question_template_hazard_hazard_category_id (hazard_category_id)`
+
+#### PeeWeeモデル実装例
+
+```python
+class QuestionTemplateHazard(BaseModel):
+    question_template_hazard_id = AutoField(primary_key=True)
+    question_template_id = ForeignKeyField(QuestionTemplate, backref='question_template_hazards')
+    hazard_category_id = ForeignKeyField(HazardCategory, backref='question_template_hazards')
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('question_template_id',), False),
+            (('hazard_category_id',), False),
+            (('question_template_id', 'hazard_category_id'), True),  # UNIQUE制約
+        )
+```
+
+---
+
+### 44. question_hazards テーブル（中間テーブル）
+
+#### 概要
+設問インスタンスと危険種別の多対多関係を表現する中間テーブル。
+
+#### カラム定義
+
+| カラム名 | 型 | NULL可 | デフォルト | 制約 | 説明 |
+|---------|----|--------|-----------|------|------|
+| question_hazard_id | INTEGER | NOT NULL | - | PK, AUTOINCREMENT | 設問危険種別ID |
+| question_id | INTEGER | NOT NULL | - | FK→questions(question_id) | 設問ID |
+| hazard_category_id | INTEGER | NOT NULL | - | FK→hazard_categories(hazard_category_id) | 危険種別ID |
+| created_at | DATETIME | NOT NULL | CURRENT_TIMESTAMP | - | 作成日時 |
+
+#### 複合ユニーク制約
+
+- `UNIQUE (question_id, hazard_category_id)`
+
+#### インデックス
+
+- PK: `PRIMARY KEY (question_hazard_id)`
+- `idx_question_hazard_question_id (question_id)`
+- `idx_question_hazard_hazard_category_id (hazard_category_id)`
+
+#### PeeWeeモデル実装例
+
+```python
+class QuestionHazard(BaseModel):
+    question_hazard_id = AutoField(primary_key=True)
+    question_id = ForeignKeyField(Question, backref='question_hazards')
+    hazard_category_id = ForeignKeyField(HazardCategory, backref='question_hazards')
+    created_at = DateTimeField(default=datetime.now)
+    
+    class Meta:
+        indexes = (
+            (('question_id',), False),
+            (('hazard_category_id',), False),
+            (('question_id', 'hazard_category_id'), True),  # UNIQUE制約
+        )
+```
+
+---
+
+## データベース初期化
+
+### PeeWeeでのテーブル作成
+
+```python
+from peewee import *
+from datetime import datetime
+
+# データベース接続
+database = SqliteDatabase('ky_boost.db')
+
+# 全モデルをインポート後
+database.connect()
+database.create_tables([
+    Role,
+    Site,
+    Team,
+    User,
+    QuizTemplate,
+    QuestionTemplate,
+    SessionTemplate,
+    HazardCategory,
+    PointRule,
+    LevelMaster,
+    BadgeMaster,
+    RankingScopeMaster,
+    NotificationTemplate,
+    ReminderTemplate,
+    ReportLayout,
+    ApprovalStatusMaster,
+    Config,
+    LegalRegulationMaster,
+    LoginSession,
+    AuditLog,
+    AccessLog,
+    Photo,
+    GeneratedQuiz,
+    Question,
+    Answer,
+    OfflineAnswer,
+    SyncJob,
+    LearningHistory,
+    QuizSession,
+    SessionParticipant,
+    SessionProgress,
+    Alert,
+    ReminderSendHistory,
+    Notification,
+    PointTransaction,
+    UserLevelStatus,
+    UserBadge,
+    RankingSnapshot,
+    Approval,
+    Report,
+    NearMissReport,
+    IncidentReport,
+    QuizTemplateQuestion,
+    SessionTemplateQuiz,
+    QuestionTemplateHazard,
+    QuestionHazard,
+], safe=True)
+database.close()
+```
+
+---
+
+## バリデーションルール
+
+### 共通ルール
+
+- **ID系**: 自動採番、手動設定不可
+- **日時系**: `created_at` / `updated_at` は自動設定
+- **外部キー**: 存在チェック必須（PeeWeeのForeignKeyFieldで自動）
+
+### テーブル別バリデーション
+
+詳細は `database_design.md` を参照。
+
+---
+
+## シーダーデータ
+
+### マスタデータ（本番用初期値）
+
+- **roles**: ADMIN, SITE_MANAGER, TEAM_LEADER, WORKER
+- **approval_status_masters**: PENDING, APPROVED, REJECTED
+- **ranking_scope_masters**: USER, TEAM, SITE
+- **level_masters**: Lv1〜Lv5（経験値レンジ）
+- **hazard_categories**: 転倒、墜落、感電、火災等
+
+詳細は `database_design.md` を参照。
+
+---
+
+## 注意事項
+
+1. **SQLite制限**
+   - `jsonb` 型は使用不可 → `TEXT` でJSON文字列として保存
+   - `timestamptz` は使用不可 → `DATETIME` を使用
+   - `bigserial` は使用不可 → `INTEGER PRIMARY KEY AUTOINCREMENT`
+
+2. **PeeWeeのベストプラクティス**
+   - モデルは `BaseModel` を継承
+   - 外部キーは `ForeignKeyField` で定義
+   - インデックスは `Meta.indexes` で定義
+   - JSONカラムは `TextField` + ヘルパーメソッドで処理
+
+3. **パフォーマンス**
+   - 外部キー列には必ずインデックスを設定
+   - 頻繁に検索する列にもインデックスを設定
+   - 複合インデックスはクエリパターンに合わせて設計
+
+---
+
+## 参考資料
+
+- 完全なER図: `er_diagram.md`
+- リレーションシップ設計: `relationships.md`
+- エンティティ一覧: `entities.md`
+- 詳細設計書: `database_design.md`
