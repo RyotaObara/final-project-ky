@@ -125,7 +125,7 @@ class PointTransaction(BaseModel):
         created_at: 作成日時
     """
     point_tx_id = AutoField(primary_key=True)
-    user_id = ForeignKeyField('User', backref='point_transactions')
+    user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     point_rule_id = ForeignKeyField(PointRule, backref='transactions')
     points = IntegerField(default=0)
     reason = CharField(max_length=255, null=True)
@@ -152,7 +152,7 @@ class UserLevelStatus(BaseModel):
         updated_at: 更新日時
     """
     user_level_status_id = AutoField(primary_key=True)
-    user_id = ForeignKeyField('User', unique=True, backref='level_status')
+    user_id = IntegerField(unique=True)  # 後でForeignKeyFieldに置き換え
     level_id = ForeignKeyField(LevelMaster, backref='user_statuses')
     experience_points = IntegerField(default=0)
     updated_at = DateTimeField(default=datetime.now)
@@ -173,7 +173,7 @@ class UserBadge(BaseModel):
         achievement_condition: 達成条件
     """
     user_badge_id = AutoField(primary_key=True)
-    user_id = ForeignKeyField('User', backref='user_badges')
+    user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     badge_id = ForeignKeyField(BadgeMaster, backref='user_badges')
     awarded_at = DateTimeField(default=datetime.now)
     achievement_condition = TextField(null=True)
@@ -200,7 +200,7 @@ class RankingSnapshot(BaseModel):
         snapshot_date: スナップショット日時
     """
     ranking_snapshot_id = AutoField(primary_key=True)
-    user_id = ForeignKeyField('User', backref='ranking_snapshots')
+    user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     ranking_scope_id = ForeignKeyField(RankingScopeMaster, backref='snapshots')
     rank = IntegerField()
     score = IntegerField(default=0)

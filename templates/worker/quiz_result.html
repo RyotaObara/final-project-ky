@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}クイズ結果 - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">{{ quiz.title }} - 結果</h1>
+    
+    <div style="text-align: center; margin-bottom: 2rem; padding: 2rem; background-color: #f8f9fa; border-radius: 8px;">
+        <h2 style="margin-bottom: 1rem;">スコア</h2>
+        <p style="font-size: 2rem; font-weight: bold; color: #3498db;">
+            {{ score.correct_answers }} / {{ score.total_questions }}
+        </p>
+        <p style="font-size: 1.2rem; color: #7f8c8d;">
+            正答率: {{ "%.1f"|format(score.correct_rate) }}%
+        </p>
+    </div>
+    
+    {% for question in questions %}
+    <div class="question-result" style="margin-bottom: 2rem; padding: 1.5rem; border: 1px solid #ddd; border-radius: 8px;">
+        <h3 style="margin-bottom: 1rem;">問題 {{ loop.index }}</h3>
+        <p style="margin-bottom: 1rem; font-size: 1.1rem;">{{ question.question_text }}</p>
+        
+        {% set user_answer = get_user_answer(current_user.user_id, question.question_id) %}
+        <div class="options" style="margin-bottom: 1rem;">
+            {% set options = question.get_options() %}
+            {% for i in range(options|length) %}
+            {% set user_answer_for_question = get_user_answer(current_user.user_id, question.question_id) %}
+            <div style="padding: 0.75rem; margin-bottom: 0.5rem; border: 1px solid #ddd; border-radius: 4px; 
+                {% if i == question.correct_answer %}background-color: #d4edda; border-color: #c3e6cb;{% endif %}
+                {% if user_answer_for_question and user_answer_for_question.selected_option == i and i != question.correct_answer %}background-color: #f8d7da; border-color: #f5c6cb;{% endif %}">
+                {{ options[i] }}
+                {% if i == question.correct_answer %} ✓ 正解{% endif %}
+                {% if user_answer_for_question and user_answer_for_question.selected_option == i and i != question.correct_answer %} ✗ あなたの回答{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+    
+    <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+        <a href="{{ url_for('worker.quiz_start') }}" class="btn">新しいクイズを開始</a>
+        <a href="{{ url_for('auth.home') }}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">ホームに戻る</a>
+    </div>
+</div>
+{% endblock %}
+

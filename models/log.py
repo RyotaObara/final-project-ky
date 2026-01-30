@@ -24,7 +24,7 @@ class LoginSession(BaseModel):
         created_at: 作成日時
     """
     session_id = AutoField(primary_key=True)
-    user_id = ForeignKeyField('User', backref='login_sessions')
+    user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     login_method = CharField(max_length=50)
     client_info = CharField(max_length=255, null=True)
     started_at = DateTimeField()
@@ -52,7 +52,7 @@ class AuditLog(BaseModel):
         created_at: 作成日時
     """
     audit_log_id = AutoField(primary_key=True)
-    user_id = ForeignKeyField('User', backref='audit_logs')
+    user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     operation_type = CharField(max_length=50)
     target_resource = CharField(max_length=255, null=True)
     details_json = TextField(null=True)  # JSON文字列として保存
@@ -99,7 +99,7 @@ class AccessLog(BaseModel):
         created_at: 作成日時
     """
     access_log_id = AutoField(primary_key=True)
-    user_id = ForeignKeyField('User', null=True, backref='access_logs')
+    user_id = IntegerField(null=True)  # 後でForeignKeyFieldに置き換え
     url = CharField(max_length=500)
     method = CharField(max_length=10)
     response_code = IntegerField()

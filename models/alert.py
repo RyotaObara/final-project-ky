@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Optional
 
 # サードパーティライブラリ
-from peewee import AutoField, CharField, DateTimeField, ForeignKeyField, TextField
+from peewee import AutoField, CharField, DateTimeField, ForeignKeyField, IntegerField, TextField
 
 # ローカルモジュール
 from models.base import BaseModel
@@ -23,8 +23,8 @@ class Alert(BaseModel):
         occurred_at: 発生時刻
     """
     alert_id = AutoField(primary_key=True)
-    user_id = ForeignKeyField('User', null=True, backref='alerts')
-    session_id = ForeignKeyField('QuizSession', null=True, backref='alerts')
+    user_id = IntegerField(null=True)  # 後でForeignKeyFieldに置き換え
+    session_id = IntegerField(null=True)  # 後でForeignKeyFieldに置き換え
     alert_type = CharField(max_length=50)
     message = TextField()
     status = CharField(max_length=50, default='active')

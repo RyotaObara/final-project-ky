@@ -9,12 +9,35 @@
         現場を強くする安全教育・防衛アプリ
     </p>
     
-    <div style="display: flex; flex-direction: column; gap: 1rem;">
-        <a href="{{ url_for('public.login_qr') }}" class="btn" style="width: 100%;">
-            QRコードでログイン
+    <div style="margin-bottom: 2rem;">
+        <h2 style="margin-bottom: 1rem; font-size: 1.2rem; color: #2c3e50;">ログイン方法を選択</h2>
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+            <a href="{{ url_for('public.login_qr') }}" class="btn" style="width: 100%;">
+                QRコードでログイン
+            </a>
+            <a href="{{ url_for('public.login_pin') }}" class="btn btn-secondary" style="width: 100%;">
+                PINコードでログイン
+            </a>
+        </div>
+    </div>
+    
+    <div style="margin-top: 3rem; padding-top: 2rem; border-top: 2px solid #3498db;">
+        <h2 style="margin-bottom: 1rem; font-size: 1.2rem; color: #2c3e50;">管理者用ログイン</h2>
+        <p style="margin-bottom: 1rem; color: #7f8c8d; font-size: 0.9rem;">
+            工程・作業内容・現場・写真などの情報をアップロードする場合はこちら
+        </p>
+        <a href="{{ url_for('public.login_admin') }}" class="btn" style="width: 100%; background-color: #e74c3c;">
+            管理者としてログイン
         </a>
-        <a href="{{ url_for('public.login_pin') }}" class="btn btn-secondary" style="width: 100%;">
-            PINコードでログイン
+    </div>
+    
+    <div style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #27ae60;">
+        <h2 style="margin-bottom: 1rem; font-size: 1.2rem; color: #2c3e50;">新規登録</h2>
+        <p style="margin-bottom: 1rem; color: #7f8c8d; font-size: 0.9rem;">
+            アカウントをお持ちでない方はこちらから登録してください
+        </p>
+        <a href="{{ url_for('public.signup') }}" class="btn" style="width: 100%; background-color: #27ae60;">
+            新規登録（サインアップ）
         </a>
     </div>
     

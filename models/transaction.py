@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Optional
 
 # サードパーティライブラリ
-from peewee import AutoField, DateTimeField, ForeignKeyField, FloatField, IntegerField
+from peewee import AutoField, CharField, DateTimeField, ForeignKeyField, FloatField, IntegerField
 
 # ローカルモジュール
 from models.base import BaseModel
@@ -23,8 +23,8 @@ class Answer(BaseModel):
         answered_at: 回答日時
     """
     answer_id = AutoField(primary_key=True)
-    user_id = ForeignKeyField('User', backref='answers')
-    question_id = ForeignKeyField('Question', backref='answers')
+    user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
+    question_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     selected_option = IntegerField()
     is_correct = IntegerField(default=0)  # 0=False, 1=True
     answer_time_seconds = IntegerField(default=0)
@@ -52,8 +52,8 @@ class OfflineAnswer(BaseModel):
         synced_at: 同期日時
     """
     offline_answer_id = AutoField(primary_key=True)
-    user_id = ForeignKeyField('User', backref='offline_answers')
-    question_id = ForeignKeyField('Question', backref='offline_answers')
+    user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
+    question_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     selected_option = IntegerField()
     saved_at = DateTimeField(default=datetime.now)
     synced_at = DateTimeField(null=True)
@@ -81,7 +81,7 @@ class SyncJob(BaseModel):
         completed_at: 完了時刻
     """
     sync_job_id = AutoField(primary_key=True)
-    user_id = ForeignKeyField('User', backref='sync_jobs')
+    user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     job_type = CharField(max_length=50)
     status = CharField(max_length=50, default='pending')
     record_count = IntegerField(default=0)
@@ -110,8 +110,8 @@ class LearningHistory(BaseModel):
         completed_at: 完了日時
     """
     learning_history_id = AutoField(primary_key=True)
-    user_id = ForeignKeyField('User', backref='learning_histories')
-    session_id = ForeignKeyField('QuizSession', null=True, backref='learning_histories')
+    user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
+    session_id = IntegerField(null=True)  # 後でForeignKeyFieldに置き換え
     total_questions = IntegerField(default=0)
     correct_answers = IntegerField(default=0)
     correct_rate = FloatField(default=0.0)

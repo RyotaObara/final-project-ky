@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}承認管理 - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">承認待ちセッション</h1>
+    
+    <p style="color: #7f8c8d; text-align: center; padding: 2rem;">承認待ちのセッションがありません。</p>
+    
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('auth.home') }}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">ホームに戻る</a>
+    </div>
+</div>
+{% endblock %}
+

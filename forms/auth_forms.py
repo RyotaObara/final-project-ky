@@ -3,11 +3,11 @@
 
 # サードパーティライブラリ
 from flask_wtf import FlaskForm
-from wtforms import StringField, HiddenField
-from wtforms.validators import DataRequired, Length, ValidationError
+from wtforms import StringField, HiddenField, SelectField
+from wtforms.validators import DataRequired, Length, ValidationError, Optional
 
 # ローカルモジュール
-from core.security import verify_qr_code_data, get_user_by_pin_code
+# （デモ用のため、検証関数のインポートは不要）
 
 
 class QRCodeLoginForm(FlaskForm):
@@ -26,7 +26,7 @@ class QRCodeLoginForm(FlaskForm):
     
     def validate_qr_data(self, field):
         """
-        QRコードデータのバリデーション
+        QRコードデータのバリデーション（デモ用：検証をスキップ）
         
         Args:
             field: QRコードデータフィールド
@@ -34,12 +34,9 @@ class QRCodeLoginForm(FlaskForm):
         Raises:
             ValidationError: QRコードが無効な場合
         """
+        # デモ用：QRコードデータがあればOK
         if not field.data:
             raise ValidationError('QRコードを読み取ってください。')
-        
-        user_id = verify_qr_code_data(field.data)
-        if user_id is None:
-            raise ValidationError('QRコードが無効または期限切れです。')
 
 
 class PINCodeLoginForm(FlaskForm):
@@ -64,7 +61,7 @@ class PINCodeLoginForm(FlaskForm):
     
     def validate_pin_code(self, field):
         """
-        PINコードのバリデーション
+        PINコードのバリデーション（デモ用：4桁の数字であればOK）
         
         Args:
             field: PINコードフィールド
@@ -81,7 +78,73 @@ class PINCodeLoginForm(FlaskForm):
         if len(field.data) != 4:
             raise ValidationError('PINコードは4桁の数字です。')
         
-        user = get_user_by_pin_code(field.data)
-        if user is None:
-            raise ValidationError('PINコードが正しくありません。')
+        # デモ用：4桁の数字であれば検証OK（ユーザー取得の検証はスキップ）
+
+
+class SignupForm(FlaskForm):
+    """
+    サインアップフォーム
+    
+    Attributes:
+        name: 氏名
+        email: メールアドレス
+        password: パスワード
+        password_confirm: パスワード確認
+        account_type: アカウントタイプ（管理者/一般ユーザー）
+    """
+    name = StringField(
+        '氏名（任意）',
+        validators=[
+            Optional(),  # デモ用：任意入力
+            Length(max=100, message='氏名は100文字以内です。')
+        ],
+        render_kw={'placeholder': '任意（未入力可）'}
+    )
+    email = StringField(
+        'メールアドレス（任意）',
+        validators=[
+            Optional(),  # デモ用：任意入力
+            Length(max=255, message='メールアドレスは255文字以内です。')
+        ],
+        render_kw={'placeholder': '任意（未入力可）', 'type': 'email'}
+    )
+    password = StringField(
+        'パスワード（任意）',
+        validators=[
+            Optional(),  # デモ用：任意入力
+        ],
+        render_kw={'type': 'password', 'placeholder': '任意（未入力可）'}
+    )
+    password_confirm = StringField(
+        'パスワード確認（任意）',
+        validators=[
+            Optional()  # デモ用：任意入力
+        ],
+        render_kw={'type': 'password', 'placeholder': '任意（未入力可）'}
+    )
+    account_type = SelectField(
+        'アカウントタイプ',
+        choices=[
+            ('worker', '一般ユーザー（現場作業員）'),
+            ('admin', '管理者')
+        ],
+        validators=[
+            DataRequired(message='アカウントタイプを選択してください。')
+        ],
+        default='worker'
+    )
+    
+    def validate_password_confirm(self, field):
+        """
+        パスワード確認のバリデーション（デモ用：検証を緩和）
+        
+        Args:
+            field: パスワード確認フィールド
+        
+        Raises:
+            ValidationError: パスワードが一致しない場合
+        """
+        # デモ用：パスワードが入力されている場合のみ検証
+        if self.password.data and field.data and self.password.data != field.data:
+            raise ValidationError('パスワードが一致しません。')
 

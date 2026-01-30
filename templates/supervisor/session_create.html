@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}セッション作成 - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">セッション作成</h1>
+    
+    <form method="POST" action="{{ url_for('supervisor.session_create') }}">
+        {{ form.hidden_tag() }}
+        
+        <div class="form-group">
+            {{ form.session_name.label }}
+            {{ form.session_name() }}
+            {% if form.session_name.errors %}
+                <div class="form-errors">
+                    {% for error in form.session_name.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.description.label }}
+            {{ form.description(rows=5) }}
+            {% if form.description.errors %}
+                <div class="form-errors">
+                    {% for error in form.description.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.scheduled_start_at.label }}
+            {{ form.scheduled_start_at() }}
+            {% if form.scheduled_start_at.errors %}
+                <div class="form-errors">
+                    {% for error in form.scheduled_start_at.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.scheduled_end_at.label }}
+            {{ form.scheduled_end_at() }}
+            {% if form.scheduled_end_at.errors %}
+                <div class="form-errors">
+                    {% for error in form.scheduled_end_at.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.site_id.label }}
+            {{ form.site_id() }}
+            {% if form.site_id.errors %}
+                <div class="form-errors">
+                    {% for error in form.site_id.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.team_id.label }}
+            {{ form.team_id() }}
+            {% if form.team_id.errors %}
+                <div class="form-errors">
+                    {% for error in form.team_id.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.session_template_id.label }}
+            {{ form.session_template_id() }}
+            {% if form.session_template_id.errors %}
+                <div class="form-errors">
+                    {% for error in form.session_template_id.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+            <button type="submit" class="btn">セッションを作成</button>
+            <a href="{{ url_for('supervisor.sessions') }}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">キャンセル</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+

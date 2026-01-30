@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}セッション管理 - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">セッション管理: {{ session.session_name or '未設定' }}</h1>
+    
+    <div style="margin-bottom: 2rem; padding: 1.5rem; background-color: #f8f9fa; border-radius: 8px;">
+        <p><strong>ステータス:</strong> {{ session.status or '未開始' }}</p>
+        <p><strong>作成日時:</strong> {{ session.created_at.strftime('%Y年%m月%d日 %H:%M') }}</p>
+    </div>
+    
+    <div style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+        <button onclick="startSession({{ session.session_id }})" class="btn">セッションを開始</button>
+        <button onclick="endSession({{ session.session_id }})" class="btn btn-secondary">セッションを終了</button>
+    </div>
+    
+    <div id="progress-container" style="margin-top: 2rem;">
+        <h2 style="margin-bottom: 1rem;">進捗状況</h2>
+        <p style="color: #7f8c8d;">読み込み中...</p>
+    </div>
+    
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('supervisor.sessions') }}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">セッション一覧に戻る</a>
+    </div>
+</div>
+
+<script>
+function startSession(sessionId) {
+    fetch(`/supervisor/sessions/${sessionId}/start`, { method: 'POST' })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('セッションを開始しました。');
+                location.reload();
+            } else {
+                alert('セッションの開始に失敗しました。');
+            }
+        });
+}
+
+function endSession(sessionId) {
+    fetch(`/supervisor/sessions/${sessionId}/end`, { method: 'POST' })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('セッションを終了しました。');
+                location.reload();
+            } else {
+                alert('セッションの終了に失敗しました。');
+            }
+        });
+}
+
+// 進捗情報を取得
+fetch(`/supervisor/sessions/{{ session.session_id }}/progress`)
+    .then(response => response.json())
+    .then(data => {
+        const container = document.getElementById('progress-container');
+        if (data.progress && data.progress.length > 0) {
+            container.innerHTML = '<h2 style="margin-bottom: 1rem;">進捗状況</h2>' +
+                data.progress.map(p => `
+                    <div style="padding: 1rem; margin-bottom: 0.5rem; border: 1px solid #ddd; border-radius: 4px;">
+                        <p>ユーザーID: ${p.user_id} - 完了率: ${p.completion_status}%</p>
+                    </div>
+                `).join('');
+        } else {
+            container.innerHTML = '<h2 style="margin-bottom: 1rem;">進捗状況</h2><p style="color: #7f8c8d;">進捗情報がありません。</p>';
+        }
+    });
+</script>
+{% endblock %}
+

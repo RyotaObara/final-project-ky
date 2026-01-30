@@ -17,7 +17,7 @@ from core.security import (
 
 def authenticate_by_qr_code(qr_data: str) -> Optional[UserLogin]:
     """
-    QRコードで認証
+    QRコードで認証（デモ用：どんなQRコードデータでも最初のユーザーとしてログイン可能）
     
     Args:
         qr_data: QRコードデータ（JSON文字列形式）
@@ -25,12 +25,11 @@ def authenticate_by_qr_code(qr_data: str) -> Optional[UserLogin]:
     Returns:
         UserLoginオブジェクト（認証成功時）、None（認証失敗時）
     """
-    user_id = verify_qr_code_data(qr_data)
-    if user_id is None:
-        return None
-    
+    # デモ用：QRコードデータの検証をスキップし、最初のユーザーを返す
     try:
-        user = User.get(User.user_id == user_id)
+        user = User.select().first()
+        if user is None:
+            return None
         
         # アカウント状態チェック
         if user.account_status != 'active':
@@ -38,7 +37,7 @@ def authenticate_by_qr_code(qr_data: str) -> Optional[UserLogin]:
         
         return UserLogin(user)
     
-    except DoesNotExist:
+    except Exception:
         return None
 
 

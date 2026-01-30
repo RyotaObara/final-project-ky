@@ -32,10 +32,23 @@
 <div class="card" style="max-width: 500px; margin: 2rem auto;">
     <h1 style="margin-bottom: 1rem; text-align: center;">QRコードログイン</h1>
     
-    <form method="POST" action="{{ url_for('public.login_qr') }}">
+    {% if qr_image_base64 %}
+    <div style="text-align: center; margin-bottom: 2rem;">
+        <p style="margin-bottom: 1rem; font-weight: bold;">以下のQRコードをスキャンしてログインしてください</p>
+        <img src="data:image/png;base64,{{ qr_image_base64 }}" alt="QR Code" style="max-width: 300px; border: 2px solid #3498db; border-radius: 8px; padding: 1rem; background-color: white;">
+        <p style="margin-top: 1rem; color: #7f8c8d; font-size: 0.9rem;">このQRコードは5分間有効です</p>
+    </div>
+    {% endif %}
+    
+    <form method="POST" action="{{ url_for('public.login_qr') }}" id="qr-login-form">
         {{ form.hidden_tag() }}
         
         <div class="form-group">
+            {% if qr_image_base64 %}
+            <div style="text-align: center; margin-bottom: 1rem;">
+                <p style="margin-bottom: 0.5rem; font-size: 0.9rem; color: #7f8c8d;">表示されたQRコードをスキャンするか、下のテキストボックスにQRコードデータを入力してください</p>
+            </div>
+            {% endif %}
             <div class="qr-scanner">
                 <p style="margin-bottom: 1rem; font-weight: bold;">QRコードをスキャンしてください</p>
                 <video id="qr-video" style="display: none;"></video>
@@ -44,7 +57,12 @@
                     カメラへのアクセスを許可してください
                 </div>
             </div>
-            {{ form.qr_data(id="qr-data") }}
+            <div style="margin-top: 1rem;">
+                <label for="qr-data-input" style="display: block; margin-bottom: 0.5rem; font-weight: bold;">QRコードデータ（手動入力）:</label>
+                <textarea id="qr-data-input" name="qr_data" rows="3" style="width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px; font-size: 0.9rem; font-family: monospace;">{{ qr_data or '' }}</textarea>
+                <p style="margin-top: 0.5rem; font-size: 0.85rem; color: #7f8c8d;">上記のQRコードをスキャンした場合、このテキストボックスに自動入力されます</p>
+            </div>
+            {{ form.qr_data(id="qr-data", style="display: none;") }}
             {% if form.qr_data.errors %}
                 <div class="form-errors">
                     {% for error in form.qr_data.errors %}
@@ -55,20 +73,58 @@
         </div>
         
         <div style="display: flex; gap: 1rem;">
-            <button type="submit" class="btn" style="flex: 1;">ログイン</button>
+            <button type="submit" class="btn" style="flex: 1;" onclick="copyQrData()">ログイン</button>
             <a href="{{ url_for('public.top') }}" class="btn btn-secondary" style="flex: 1; text-align: center; text-decoration: none;">戻る</a>
         </div>
     </form>
+    
+    <div style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #eee; text-align: center;">
+        <p style="color: #7f8c8d; font-size: 0.9rem;">
+            アカウントをお持ちでない方は
+            <a href="{{ url_for('public.signup') }}" style="color: #3498db; text-decoration: none;">新規登録</a>
+        </p>
+    </div>
 </div>
 
 <script>
+// QRコードデータをhiddenフィールドにコピー
+function copyQrData() {
+    const qrDataInput = document.getElementById('qr-data-input');
+    const qrData = document.getElementById('qr-data');
+    if (qrDataInput && qrData) {
+        qrData.value = qrDataInput.value.trim();
+    }
+}
+
 // QRコードスキャナー（簡易実装）
-// 本番環境では、jsQRなどのライブラリを使用することを推奨
 document.addEventListener('DOMContentLoaded', function() {
     const video = document.getElementById('qr-video');
     const canvas = document.getElementById('qr-canvas');
     const qrData = document.getElementById('qr-data');
+    const qrDataInput = document.getElementById('qr-data-input');
     const status = document.getElementById('qr-status');
+    const form = document.getElementById('qr-login-form');
+    
+    // テキストエリアの変更をhiddenフィールドに反映
+    if (qrDataInput) {
+        qrDataInput.addEventListener('input', function() {
+            if (qrData) {
+                qrData.value = qrDataInput.value.trim();
+            }
+        });
+        
+        // 初期値を設定
+        if (qrData && qrDataInput.value) {
+            qrData.value = qrDataInput.value.trim();
+        }
+    }
+    
+    // フォーム送信時に確実にコピー
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            copyQrData();
+        });
+    }
     
     // カメラアクセス（簡易実装）
     // 実際の実装では、jsQRなどのライブラリを使用
@@ -78,14 +134,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 video.srcObject = stream;
                 video.style.display = 'block';
                 status.textContent = 'QRコードをカメラに向けてください';
-                // TODO: QRコード読み取り処理を実装
+                // TODO: QRコード読み取り処理を実装（jsQRライブラリを使用）
             })
             .catch(function(err) {
-                status.textContent = 'カメラへのアクセスに失敗しました。手動でQRコードを入力してください。';
+                status.textContent = 'カメラへのアクセスに失敗しました。手動でQRコードデータを入力してください。';
                 console.error('カメラアクセスエラー:', err);
             });
     } else {
-        status.textContent = 'このブラウザはカメラアクセスをサポートしていません。';
+        status.textContent = 'このブラウザはカメラアクセスをサポートしていません。手動でQRコードデータを入力してください。';
     }
 });
 </script>

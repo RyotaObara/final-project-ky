@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Optional, Dict
 
 # サードパーティライブラリ
-from peewee import AutoField, CharField, DateTimeField, ForeignKeyField, TextField
+from peewee import AutoField, CharField, DateTimeField, ForeignKeyField, IntegerField, TextField
 
 # ローカルモジュール
 from models.base import BaseModel
@@ -86,10 +86,10 @@ class Report(BaseModel):
         generated_at: 生成日時
     """
     report_id = AutoField(primary_key=True)
-    session_id = ForeignKeyField('QuizSession', null=True, backref='reports')
-    site_id = ForeignKeyField('Site', null=True, backref='reports')
+    session_id = IntegerField(null=True)  # 後でForeignKeyFieldに置き換え
+    site_id = IntegerField(null=True)  # 後でForeignKeyFieldに置き換え
     report_layout_id = ForeignKeyField(ReportLayout, backref='reports')
-    regulation_id = ForeignKeyField('LegalRegulationMaster', null=True, backref='reports')
+    regulation_id = IntegerField(null=True)  # 後でForeignKeyFieldに置き換え
     file_path = CharField(max_length=500)
     output_format = CharField(max_length=20, default='pdf')
     generated_at = DateTimeField(default=datetime.now)
@@ -118,8 +118,8 @@ class Approval(BaseModel):
         approved_at: 承認日時
     """
     approval_id = AutoField(primary_key=True)
-    session_id = ForeignKeyField('QuizSession', backref='approvals')
-    approver_user_id = ForeignKeyField('User', backref='approvals')
+    session_id = IntegerField()  # 後でForeignKeyFieldに置き換え
+    approver_user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     approval_status_id = ForeignKeyField(ApprovalStatusMaster, backref='approvals')
     comment = TextField(null=True)
     digital_signature = CharField(max_length=500, null=True)

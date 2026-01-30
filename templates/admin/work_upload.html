@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}作業情報アップロード - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">作業情報アップロード</h1>
+    <p style="color: #7f8c8d; margin-bottom: 2rem;">
+        その日の工程、作業内容、現場、写真などの情報をアップロードします。
+        この情報をもとに一般ユーザーのクイズが生成されます。
+    </p>
+    
+    <form method="POST" action="{{ url_for('admin.work_upload') }}" enctype="multipart/form-data">
+        {{ form.hidden_tag() }}
+        
+        <div class="form-group">
+            {{ form.work_date.label }}
+            {{ form.work_date() }}
+            {% if form.work_date.errors %}
+                <div class="form-errors">
+                    {% for error in form.work_date.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.site_id.label }}
+            {{ form.site_id() }}
+            {% if form.site_id.errors %}
+                <div class="form-errors">
+                    {% for error in form.site_id.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.process_name.label }}
+            {{ form.process_name() }}
+            {% if form.process_name.errors %}
+                <div class="form-errors">
+                    {% for error in form.process_name.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.work_content.label }}
+            {{ form.work_content() }}
+            {% if form.work_content.errors %}
+                <div class="form-errors">
+                    {% for error in form.work_content.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.photo.label }}
+            {{ form.photo() }}
+            {% if form.photo.errors %}
+                <div class="form-errors">
+                    {% for error in form.photo.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+            <button type="submit" class="btn">アップロード</button>
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">キャンセル</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+

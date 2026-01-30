@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}アップロード済み作業情報一覧 - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">アップロード済み作業情報一覧</h1>
+    
+    {% if photos %}
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="background-color: #f8f9fa; border-bottom: 2px solid #ddd;">
+                    <th style="padding: 1rem; text-align: left;">アップロード日時</th>
+                    <th style="padding: 1rem; text-align: left;">現場</th>
+                    <th style="padding: 1rem; text-align: left;">写真</th>
+                    <th style="padding: 1rem; text-align: center;">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for photo in photos %}
+                <tr style="border-bottom: 1px solid #ddd;">
+                    <td style="padding: 1rem;">{{ photo.uploaded_at.strftime('%Y年%m月%d日 %H:%M') }}</td>
+                    <td style="padding: 1rem;">
+                        {% if photo.site_id %}
+                            現場ID: {{ photo.site_id }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td style="padding: 1rem;">
+                        <img src="{{ url_for('static', filename=photo.file_path.replace('static/', '')) }}" alt="写真" style="width: 100px; height: 100px; object-fit: cover; border-radius: 4px;">
+                    </td>
+                    <td style="padding: 1rem; text-align: center;">
+                        <a href="{{ url_for('admin.work_detail', photo_id=photo.photo_id) }}" class="btn" style="padding: 0.5rem 1rem; font-size: 0.9rem;">詳細</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color: #7f8c8d; text-align: center; padding: 2rem;">アップロードされた作業情報がありません。</p>
+    {% endif %}
+    
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">ダッシュボードに戻る</a>
+    </div>
+</div>
+{% endblock %}
+

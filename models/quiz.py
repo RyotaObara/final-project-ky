@@ -84,9 +84,9 @@ class GeneratedQuiz(BaseModel):
         created_at: 作成日時
     """
     quiz_id = AutoField(primary_key=True)
-    photo_id = ForeignKeyField('Photo', null=True, backref='generated_quizzes')
+    photo_id = IntegerField(null=True)  # 後でForeignKeyFieldに置き換え
     quiz_template_id = ForeignKeyField(QuizTemplate, null=True, backref='generated_quizzes')
-    session_id = ForeignKeyField('QuizSession', null=True, backref='generated_quizzes')
+    session_id = IntegerField(null=True)  # 後でForeignKeyFieldに置き換え
     title = CharField(max_length=200)
     generated_at = DateTimeField(default=datetime.now)
     created_at = DateTimeField(default=datetime.now)

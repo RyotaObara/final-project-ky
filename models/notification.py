@@ -68,8 +68,8 @@ class Notification(BaseModel):
         read_at: 既読日時
     """
     notification_id = AutoField(primary_key=True)
-    user_id = ForeignKeyField('User', backref='notifications')
-    session_id = ForeignKeyField('QuizSession', null=True, backref='notifications')
+    user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
+    session_id = IntegerField(null=True)  # 後でForeignKeyFieldに置き換え
     notification_template_id = ForeignKeyField(NotificationTemplate, null=True, backref='notifications')
     title = CharField(max_length=200)
     body = TextField()
@@ -100,9 +100,9 @@ class ReminderSendHistory(BaseModel):
         sent_at: 送信日時
     """
     reminder_send_id = AutoField(primary_key=True)
-    sender_user_id = ForeignKeyField('User', backref='sent_reminders')
+    sender_user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     reminder_template_id = ForeignKeyField(ReminderTemplate, backref='send_histories')
-    target_user_id = ForeignKeyField('User', null=True, backref='received_reminders')
+    target_user_id = IntegerField(null=True)  # 後でForeignKeyFieldに置き換え
     send_result = CharField(max_length=50)
     sent_at = DateTimeField(default=datetime.now)
     

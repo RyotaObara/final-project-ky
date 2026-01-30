@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}学習詳細 - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">学習詳細</h1>
+    
+    <div style="margin-bottom: 2rem; padding: 1.5rem; background-color: #f8f9fa; border-radius: 8px;">
+        <p><strong>完了日時:</strong> {{ history.completed_at.strftime('%Y年%m月%d日 %H:%M') }}</p>
+        <p><strong>正答数:</strong> {{ history.correct_count }} / {{ history.total_count }}</p>
+        <p><strong>正答率:</strong> {{ "%.1f"|format(history.correct_rate) }}%</p>
+    </div>
+    
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('worker.history_list') }}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">履歴一覧に戻る</a>
+    </div>
+</div>
+{% endblock %}
+

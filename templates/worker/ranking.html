@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}ランキング - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">ランキング</h1>
+    
+    <div style="margin-bottom: 2rem;">
+        <h2 style="margin-bottom: 1rem;">全体ランキング</h2>
+        {% if rankings %}
+        <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background-color: #f8f9fa; border-bottom: 2px solid #ddd;">
+                        <th style="padding: 1rem; text-align: center;">順位</th>
+                        <th style="padding: 1rem; text-align: left;">ユーザー名</th>
+                        <th style="padding: 1rem; text-align: center;">ポイント</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rank, user_data in rankings %}
+                    <tr style="border-bottom: 1px solid #ddd; {% if user_data.user_id == current_user.user_id %}background-color: #e7f3ff;{% endif %}">
+                        <td style="padding: 1rem; text-align: center; font-weight: bold;">{{ rank }}</td>
+                        <td style="padding: 1rem;">{{ user_data.name }}{% if user_data.user_id == current_user.user_id %} (あなた){% endif %}</td>
+                        <td style="padding: 1rem; text-align: center;">{{ user_data.points }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p style="color: #7f8c8d; text-align: center; padding: 2rem;">ランキングデータがありません。</p>
+        {% endif %}
+    </div>
+    
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('worker.points') }}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">ポイントに戻る</a>
+    </div>
+</div>
+{% endblock %}
+

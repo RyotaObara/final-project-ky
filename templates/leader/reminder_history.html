@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}リマインダー送信履歴 - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">リマインダー送信履歴</h1>
+    
+    {% if histories %}
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="background-color: #f8f9fa; border-bottom: 2px solid #ddd;">
+                    <th style="padding: 1rem; text-align: left;">送信日時</th>
+                    <th style="padding: 1rem; text-align: left;">対象ユーザー</th>
+                    <th style="padding: 1rem; text-align: left;">結果</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for history in histories %}
+                <tr style="border-bottom: 1px solid #ddd;">
+                    <td style="padding: 1rem;">{{ history.sent_at.strftime('%Y年%m月%d日 %H:%M') }}</td>
+                    <td style="padding: 1rem;">ユーザーID: {{ history.target_user_id }}</td>
+                    <td style="padding: 1rem;">{{ history.send_result }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color: #7f8c8d; text-align: center; padding: 2rem;">送信履歴がありません。</p>
+    {% endif %}
+    
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('leader.reminder_send') }}" class="btn">新しいリマインダーを送信</a>
+        <a href="{{ url_for('auth.home') }}" class="btn btn-secondary" style="text-decoration: none; text-align: center; margin-left: 1rem;">ホームに戻る</a>
+    </div>
+</div>
+{% endblock %}
+

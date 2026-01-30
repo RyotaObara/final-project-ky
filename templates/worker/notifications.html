@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}通知 - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">通知・リマインダー</h1>
+    
+    {% if notifications %}
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+        {% for notification in notifications %}
+        <div class="notification-item" style="padding: 1.5rem; border: 1px solid #ddd; border-radius: 8px; {% if not notification.is_read %}background-color: #e7f3ff;{% endif %}">
+            <div style="display: flex; justify-content: space-between; align-items: start;">
+                <div style="flex: 1;">
+                    <h3 style="margin-bottom: 0.5rem;">{{ notification.title or '通知' }}</h3>
+                    <p style="color: #7f8c8d; margin-bottom: 0.5rem;">{{ notification.message or '' }}</p>
+                    <p style="font-size: 0.9rem; color: #95a5a6;">{{ notification.sent_at.strftime('%Y年%m月%d日 %H:%M') }}</p>
+                </div>
+                {% if not notification.is_read %}
+                <span style="padding: 0.25rem 0.5rem; background-color: #3498db; color: white; border-radius: 4px; font-size: 0.8rem;">未読</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p style="color: #7f8c8d; text-align: center; padding: 2rem;">通知がありません。</p>
+    {% endif %}
+    
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('auth.home') }}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">ホームに戻る</a>
+    </div>
+</div>
+{% endblock %}
+

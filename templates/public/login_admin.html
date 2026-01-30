@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}管理者ログイン - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 400px; margin: 2rem auto;">
+    <h1 style="margin-bottom: 1rem; text-align: center;">管理者ログイン</h1>
+    <p style="text-align: center; color: #7f8c8d; margin-bottom: 2rem;">
+        工程・作業内容・現場・写真などの情報をアップロードするためのログイン
+    </p>
+    
+    <form method="POST" action="{{ url_for('public.login_admin') }}">
+        {{ form.hidden_tag() }}
+        
+        <div class="form-group">
+            {{ form.email.label }}
+            {{ form.email() }}
+            {% if form.email.errors %}
+                <div class="form-errors">
+                    {% for error in form.email.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.password.label }}
+            {{ form.password() }}
+            {% if form.password.errors %}
+                <div class="form-errors">
+                    {% for error in form.password.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+            <button type="submit" class="btn" style="flex: 1;">ログイン</button>
+            <a href="{{ url_for('public.top') }}" class="btn btn-secondary" style="flex: 1; text-align: center; text-decoration: none;">戻る</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+

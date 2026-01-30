@@ -21,8 +21,8 @@ class QuizTemplateQuestion(BaseModel):
         created_at: 作成日時
     """
     quiz_template_question_id = AutoField(primary_key=True)
-    quiz_template_id = ForeignKeyField('QuizTemplate', backref='quiz_template_questions')
-    question_template_id = ForeignKeyField('QuestionTemplate', backref='quiz_template_questions')
+    quiz_template_id = IntegerField()  # 後でForeignKeyFieldに置き換え
+    question_template_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     display_order = IntegerField(default=0)
     created_at = DateTimeField(default=datetime.now)
     
@@ -47,8 +47,8 @@ class SessionTemplateQuiz(BaseModel):
         created_at: 作成日時
     """
     session_template_quiz_id = AutoField(primary_key=True)
-    session_template_id = ForeignKeyField('SessionTemplate', backref='session_template_quizzes')
-    quiz_template_id = ForeignKeyField('QuizTemplate', backref='session_template_quizzes')
+    session_template_id = IntegerField()  # 後でForeignKeyFieldに置き換え
+    quiz_template_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     display_order = IntegerField(default=0)
     created_at = DateTimeField(default=datetime.now)
     
@@ -72,8 +72,8 @@ class QuestionTemplateHazard(BaseModel):
         created_at: 作成日時
     """
     question_template_hazard_id = AutoField(primary_key=True)
-    question_template_id = ForeignKeyField('QuestionTemplate', backref='question_template_hazards')
-    hazard_category_id = ForeignKeyField('HazardCategory', backref='question_template_hazards')
+    question_template_id = IntegerField()  # 後でForeignKeyFieldに置き換え
+    hazard_category_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     created_at = DateTimeField(default=datetime.now)
     
     class Meta:
@@ -96,8 +96,8 @@ class QuestionHazard(BaseModel):
         created_at: 作成日時
     """
     question_hazard_id = AutoField(primary_key=True)
-    question_id = ForeignKeyField('Question', backref='question_hazards')
-    hazard_category_id = ForeignKeyField('HazardCategory', backref='question_hazards')
+    question_id = IntegerField()  # 後でForeignKeyFieldに置き換え
+    hazard_category_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     created_at = DateTimeField(default=datetime.now)
     
     class Meta:

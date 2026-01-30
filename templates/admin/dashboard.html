@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}管理者ダッシュボード - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">管理者ダッシュボード</h1>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+        <div style="padding: 1.5rem; background-color: #e7f3ff; border-radius: 8px; text-align: center;">
+            <h3 style="margin-bottom: 0.5rem; color: #3498db;">総ユーザー数</h3>
+            <p style="font-size: 2rem; font-weight: bold;">{{ total_users }}</p>
+        </div>
+        <div style="padding: 1.5rem; background-color: #f0f8e7; border-radius: 8px; text-align: center;">
+            <h3 style="margin-bottom: 0.5rem; color: #27ae60;">現場数</h3>
+            <p style="font-size: 2rem; font-weight: bold;">{{ total_sites }}</p>
+        </div>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-top: 2rem;">
+        <a href="{{ url_for('admin.work_upload') }}" class="card" style="text-decoration: none; color: inherit; transition: transform 0.2s;">
+            <h3 style="margin-bottom: 0.5rem; color: #3498db;">作業情報アップロード</h3>
+            <p style="color: #7f8c8d;">工程・作業内容・現場・写真をアップロード</p>
+        </a>
+        <a href="{{ url_for('admin.work_list') }}" class="card" style="text-decoration: none; color: inherit; transition: transform 0.2s;">
+            <h3 style="margin-bottom: 0.5rem; color: #3498db;">アップロード済み一覧</h3>
+            <p style="color: #7f8c8d;">アップロード済みの作業情報を確認</p>
+        </a>
+        <a href="{{ url_for('admin.user_list') }}" class="card" style="text-decoration: none; color: inherit; transition: transform 0.2s;">
+            <h3 style="margin-bottom: 0.5rem; color: #3498db;">ユーザー名簿</h3>
+            <p style="color: #7f8c8d;">登録されている全ユーザーの一覧</p>
+        </a>
+    </div>
+    
+    <div style="margin-top: 2rem;">
+        <h2 style="margin-bottom: 1rem;">最近アップロードされた写真</h2>
+        {% if recent_photos %}
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem;">
+            {% for photo in recent_photos %}
+            <div style="border: 1px solid #ddd; border-radius: 4px; overflow: hidden;">
+                <img src="{{ url_for('static', filename=photo.file_path.replace('static/', '')) }}" alt="写真" style="width: 100%; height: 150px; object-fit: cover;">
+                <p style="padding: 0.5rem; font-size: 0.9rem; color: #7f8c8d;">{{ photo.uploaded_at.strftime('%Y/%m/%d') }}</p>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="color: #7f8c8d; text-align: center; padding: 2rem;">アップロードされた写真がありません。</p>
+        {% endif %}
+    </div>
+    
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('auth.home') }}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">ホームに戻る</a>
+    </div>
+</div>
+{% endblock %}
+

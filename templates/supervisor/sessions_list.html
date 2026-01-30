@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}セッション管理 - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">セッション管理</h1>
+    
+    <div style="margin-bottom: 2rem;">
+        <a href="{{ url_for('supervisor.session_create') }}" class="btn">新しいセッションを作成</a>
+    </div>
+    
+    {% if sessions %}
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="background-color: #f8f9fa; border-bottom: 2px solid #ddd;">
+                    <th style="padding: 1rem; text-align: left;">セッション名</th>
+                    <th style="padding: 1rem; text-align: left;">ステータス</th>
+                    <th style="padding: 1rem; text-align: left;">作成日時</th>
+                    <th style="padding: 1rem; text-align: center;">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for session in sessions %}
+                <tr style="border-bottom: 1px solid #ddd;">
+                    <td style="padding: 1rem;">{{ session.session_name or '未設定' }}</td>
+                    <td style="padding: 1rem;">{{ session.status or '未開始' }}</td>
+                    <td style="padding: 1rem;">{{ session.created_at.strftime('%Y年%m月%d日 %H:%M') }}</td>
+                    <td style="padding: 1rem; text-align: center;">
+                        <a href="{{ url_for('supervisor.session_control', session_id=session.session_id) }}" class="btn" style="padding: 0.5rem 1rem; font-size: 0.9rem;">管理</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color: #7f8c8d; text-align: center; padding: 2rem;">セッションがありません。</p>
+    {% endif %}
+    
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('auth.home') }}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">ホームに戻る</a>
+    </div>
+</div>
+{% endblock %}
+

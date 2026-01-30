@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Optional
 
 # サードパーティライブラリ
-from peewee import AutoField, CharField, DateTimeField, ForeignKeyField, TextField
+from peewee import AutoField, CharField, DateTimeField, ForeignKeyField, IntegerField, TextField
 
 # ローカルモジュール
 from models.base import BaseModel
@@ -22,8 +22,8 @@ class Photo(BaseModel):
         uploaded_at: アップロード日時
     """
     photo_id = AutoField(primary_key=True)
-    user_id = ForeignKeyField('User', backref='photos')
-    site_id = ForeignKeyField('Site', backref='photos')
+    user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
+    site_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     file_path = CharField(max_length=500)
     taken_at = DateTimeField(null=True)
     uploaded_at = DateTimeField(default=datetime.now)
@@ -51,9 +51,9 @@ class NearMissReport(BaseModel):
         reported_at: 報告日時
     """
     near_miss_id = AutoField(primary_key=True)
-    user_id = ForeignKeyField('User', backref='near_miss_reports')
-    site_id = ForeignKeyField('Site', backref='near_miss_reports')
-    hazard_category_id = ForeignKeyField('HazardCategory', null=True, backref='near_miss_reports')
+    user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
+    site_id = IntegerField()  # 後でForeignKeyFieldに置き換え
+    hazard_category_id = IntegerField(null=True)  # 後でForeignKeyFieldに置き換え
     occurred_at = DateTimeField()
     location = CharField(max_length=255, null=True)
     description = TextField()
@@ -84,8 +84,8 @@ class IncidentReport(BaseModel):
         reported_at: 報告日時
     """
     incident_id = AutoField(primary_key=True)
-    user_id = ForeignKeyField('User', backref='incident_reports')
-    site_id = ForeignKeyField('Site', backref='incident_reports')
+    user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
+    site_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     severity = CharField(max_length=50)
     damage_description = TextField(null=True)
     countermeasure = TextField(null=True)

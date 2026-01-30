@@ -164,7 +164,7 @@ def generate_pin_code() -> str:
 
 def get_user_by_pin_code(pin_code: str) -> Optional[User]:
     """
-    PINコードからユーザーを取得（簡易実装）
+    PINコードからユーザーを取得（デモ用：どんなPINコードでも最初のユーザーを返す）
     
     注意: 本番環境では、PINコードとユーザーのマッピングを
     データベースやキャッシュで管理する必要があります。
@@ -175,14 +175,9 @@ def get_user_by_pin_code(pin_code: str) -> Optional[User]:
     Returns:
         Userオブジェクト、見つからない場合はNone
     """
-    # TODO: PINコードとユーザーのマッピングを実装
-    # 現在は簡易実装として、PINコードが'0000'の場合のみ
-    # 最初のユーザーを返す（開発用）
-    if pin_code == '0000':
-        try:
-            return User.select().first()
-        except Exception:
-            return None
-    
-    return None
+    # デモ用：どんなPINコードでも最初のユーザーを返す
+    try:
+        return User.select().first()
+    except Exception:
+        return None
 

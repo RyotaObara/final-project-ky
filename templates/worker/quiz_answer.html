@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}クイズ回答 - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">{{ quiz.title }}</h1>
+    
+    <form method="POST" action="{{ url_for('worker.quiz_submit', quiz_id=quiz.quiz_id) }}" id="quiz-form">
+        {{ form.hidden_tag() }}
+        
+        {% for question in questions %}
+        <div class="question-card" style="margin-bottom: 2rem; padding: 1.5rem; border: 1px solid #ddd; border-radius: 8px;">
+            <h3 style="margin-bottom: 1rem;">問題 {{ loop.index }}</h3>
+            <p style="margin-bottom: 1rem; font-size: 1.1rem;">{{ question.question_text }}</p>
+            
+            {% set options = question.get_options() %}
+            <div class="options" style="margin-bottom: 1rem;">
+                {% for i in range(options|length) %}
+                <label style="display: block; padding: 0.75rem; margin-bottom: 0.5rem; border: 1px solid #ddd; border-radius: 4px; cursor: pointer;">
+                    <input type="radio" name="question_{{ question.question_id }}" value="{{ i }}" required>
+                    {{ options[i] }}
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+        
+        <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+            <button type="submit" class="btn">回答を送信</button>
+            <a href="{{ url_for('auth.home') }}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">キャンセル</a>
+        </div>
+    </form>
+</div>
+
+<script>
+// 回答時間を記録
+let startTime = Date.now();
+let answerTimes = {};
+
+document.querySelectorAll('input[type="radio"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        const questionId = this.name.replace('question_', '');
+        if (!answerTimes[questionId]) {
+            answerTimes[questionId] = Date.now();
+        }
+    });
+});
+
+document.getElementById('quiz-form').addEventListener('submit', function(e) {
+    // 各問題の回答時間を計算してhiddenフィールドに設定
+    const formData = new FormData(this);
+    const questions = {{ questions|map(attribute='question_id')|list|tojson }};
+    
+    questions.forEach(questionId => {
+        const answerTime = answerTimes[questionId] ? Math.floor((Date.now() - answerTimes[questionId]) / 1000) : 0;
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'answer_time_' + questionId;
+        input.value = answerTime;
+        this.appendChild(input);
+    });
+});
+</script>
+{% endblock %}
+

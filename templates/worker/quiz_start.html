@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}クイズ開始 - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">クイズ開始</h1>
+    <p style="color: #7f8c8d; margin-bottom: 2rem;">
+        管理者がアップロードした作業情報をもとに生成されたクイズから選択して開始します。
+    </p>
+    
+    {% if quizzes %}
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem;">
+        {% for quiz in quizzes %}
+        <div class="card" style="padding: 1.5rem; border: 1px solid #ddd; border-radius: 8px; transition: transform 0.2s; cursor: pointer;" onclick="location.href='{{ url_for('worker.quiz_answer', quiz_id=quiz.quiz_id) }}'">
+            <h3 style="margin-bottom: 0.5rem; color: #3498db;">{{ quiz.title }}</h3>
+            <p style="color: #7f8c8d; margin-bottom: 1rem; font-size: 0.9rem;">
+                生成日時: {{ quiz.generated_at.strftime('%Y年%m月%d日 %H:%M') }}
+            </p>
+            <a href="{{ url_for('worker.quiz_answer', quiz_id=quiz.quiz_id) }}" class="btn" style="width: 100%;">クイズを開始</a>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p style="color: #7f8c8d; text-align: center; padding: 2rem;">
+        利用可能なクイズがありません。<br>
+        管理者が作業情報をアップロードすると、ここにクイズが表示されます。
+    </p>
+    {% endif %}
+    
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('auth.home') }}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">ホームに戻る</a>
+    </div>
+</div>
+{% endblock %}
+

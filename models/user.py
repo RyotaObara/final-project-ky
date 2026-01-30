@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Optional
 
 # サードパーティライブラリ
-from peewee import AutoField, CharField, DateTimeField, ForeignKeyField, TextField
+from peewee import AutoField, CharField, DateTimeField, ForeignKeyField, IntegerField, TextField
 
 # ローカルモジュール
 from models.base import BaseModel
@@ -63,7 +63,7 @@ class Team(BaseModel):
     team_id = AutoField(primary_key=True)
     team_name = CharField(max_length=100)
     site_id = ForeignKeyField(Site, backref='teams')
-    leader_user_id = ForeignKeyField('User', null=True, backref='led_teams')
+    leader_user_id = IntegerField(null=True)  # 後でForeignKeyFieldに置き換え
     created_at = DateTimeField(default=datetime.now)
     
     class Meta:
@@ -95,7 +95,7 @@ class User(BaseModel):
     email = CharField(max_length=255, unique=True)
     password_hash = CharField(max_length=255)
     role_id = ForeignKeyField(Role, backref='users')
-    team_id = ForeignKeyField(Team, backref='members')
+    team_id = IntegerField()
     site_id = ForeignKeyField(Site, backref='users')
     account_status = CharField(max_length=50, default='active')
     created_at = DateTimeField(default=datetime.now)
@@ -109,4 +109,22 @@ class User(BaseModel):
             (('site_id',), False),
             (('account_status',), False),
         )
+
+
+# 循環参照を解決するために、モデル定義後にForeignKeyFieldを設定
+# PeeWeeでは、循環参照を解決するために、モデル定義後にForeignKeyFieldを設定する必要があります
+def _resolve_circular_refs():
+    """循環参照を解決する"""
+    # Team.leader_user_idをForeignKeyFieldに置き換え
+    Team._meta.remove_field('leader_user_id')
+    Team.leader_user_id = ForeignKeyField(User, null=True, backref='led_teams')
+    Team._meta.add_field('leader_user_id', Team.leader_user_id)
+    
+    # User.team_idをForeignKeyFieldに置き換え
+    User._meta.remove_field('team_id')
+    User.team_id = ForeignKeyField(Team, null=True, backref='members')  # null=Trueを追加（管理者は班に所属しない場合があるため）
+    User._meta.add_field('team_id', User.team_id)
+
+# モデル定義後に循環参照を解決
+_resolve_circular_refs()
 

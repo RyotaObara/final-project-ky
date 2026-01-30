@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}リマインダー送信 - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">リマインダー送信</h1>
+    
+    <form method="POST" action="{{ url_for('leader.reminder_send') }}">
+        {{ form.hidden_tag() }}
+        
+        <div class="form-group">
+            {{ form.target_user_ids.label }}
+            {{ form.target_user_ids() }}
+            {% if form.target_user_ids.errors %}
+                <div class="form-errors">
+                    {% for error in form.target_user_ids.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.reminder_template_id.label }}
+            {{ form.reminder_template_id() }}
+            {% if form.reminder_template_id.errors %}
+                <div class="form-errors">
+                    {% for error in form.reminder_template_id.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="form-group">
+            {{ form.message.label }}
+            {{ form.message(rows=5) }}
+            {% if form.message.errors %}
+                <div class="form-errors">
+                    {% for error in form.message.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        
+        <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+            <button type="submit" class="btn">リマインダーを送信</button>
+            <a href="{{ url_for('auth.home') }}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">キャンセル</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+

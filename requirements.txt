@@ -5,4 +5,6 @@ WTForms==3.1.1
 peewee==3.17.1
 python-dotenv==1.0.0
 Werkzeug==3.0.1
+qrcode==7.4.2
+Pillow==10.1.0
 

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}学習履歴 - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">学習履歴</h1>
+    
+    {% if histories %}
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="background-color: #f8f9fa; border-bottom: 2px solid #ddd;">
+                    <th style="padding: 1rem; text-align: left;">日時</th>
+                    <th style="padding: 1rem; text-align: left;">クイズ</th>
+                    <th style="padding: 1rem; text-align: center;">正答数</th>
+                    <th style="padding: 1rem; text-align: center;">正答率</th>
+                    <th style="padding: 1rem; text-align: center;">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for history in histories %}
+                <tr style="border-bottom: 1px solid #ddd;">
+                    <td style="padding: 1rem;">{{ history.completed_at.strftime('%Y年%m月%d日 %H:%M') }}</td>
+                    <td style="padding: 1rem;">クイズ #{{ history.quiz_id }}</td>
+                    <td style="padding: 1rem; text-align: center;">{{ history.correct_count }} / {{ history.total_count }}</td>
+                    <td style="padding: 1rem; text-align: center;">{{ "%.1f"|format(history.correct_rate) }}%</td>
+                    <td style="padding: 1rem; text-align: center;">
+                        <a href="{{ url_for('worker.history_detail', history_id=history.learning_history_id) }}" class="btn" style="padding: 0.5rem 1rem; font-size: 0.9rem;">詳細</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color: #7f8c8d; text-align: center; padding: 2rem;">学習履歴がありません。</p>
+    {% endif %}
+    
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('auth.home') }}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">ホームに戻る</a>
+    </div>
+</div>
+{% endblock %}
+

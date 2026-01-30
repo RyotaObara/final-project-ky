@@ -48,9 +48,9 @@ class QuizSession(BaseModel):
         created_at: 作成日時
     """
     session_id = AutoField(primary_key=True)
-    site_id = ForeignKeyField('Site', backref='sessions')
-    team_id = ForeignKeyField('Team', null=True, backref='sessions')
-    created_by_user_id = ForeignKeyField('User', backref='created_sessions')
+    site_id = IntegerField()  # 後でForeignKeyFieldに置き換え
+    team_id = IntegerField(null=True)  # 後でForeignKeyFieldに置き換え
+    created_by_user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     session_template_id = ForeignKeyField(SessionTemplate, null=True, backref='sessions')
     session_name = CharField(max_length=200)
     status = CharField(max_length=50, default='pending')
@@ -82,7 +82,7 @@ class SessionParticipant(BaseModel):
     """
     session_participant_id = AutoField(primary_key=True)
     session_id = ForeignKeyField(QuizSession, backref='participants')
-    user_id = ForeignKeyField('User', backref='session_participations')
+    user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     participation_type = CharField(max_length=50, null=True)
     invitation_status = CharField(max_length=50, null=True)
     created_at = DateTimeField(default=datetime.now)
@@ -110,7 +110,7 @@ class SessionProgress(BaseModel):
     """
     session_progress_id = AutoField(primary_key=True)
     session_id = ForeignKeyField(QuizSession, backref='progresses')
-    user_id = ForeignKeyField('User', backref='session_progresses')
+    user_id = IntegerField()  # 後でForeignKeyFieldに置き換え
     completion_status = CharField(max_length=50, default='not_started')
     answered_count = IntegerField(default=0)
     correct_rate = FloatField(default=0.0)

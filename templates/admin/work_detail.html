@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}作業情報詳細 - KY-Boost（仮）{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1 style="margin-bottom: 1rem;">作業情報詳細</h1>
+    
+    <div style="margin-bottom: 2rem;">
+        <h2 style="margin-bottom: 1rem;">写真</h2>
+        <img src="{{ url_for('static', filename=photo.file_path.replace('static/', '')) }}" alt="写真" style="max-width: 100%; border-radius: 8px; border: 1px solid #ddd;">
+        <p style="margin-top: 1rem; color: #7f8c8d;">
+            アップロード日時: {{ photo.uploaded_at.strftime('%Y年%m月%d日 %H:%M') }}
+        </p>
+    </div>
+    
+    <div style="margin-bottom: 2rem;">
+        <h2 style="margin-bottom: 1rem;">生成されたクイズ</h2>
+        {% if quizzes %}
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem;">
+            {% for quiz in quizzes %}
+            <div class="card" style="padding: 1.5rem; border: 1px solid #ddd; border-radius: 8px;">
+                <h3 style="margin-bottom: 0.5rem; color: #3498db;">{{ quiz.title }}</h3>
+                <p style="color: #7f8c8d; margin-bottom: 1rem; font-size: 0.9rem;">
+                    生成日時: {{ quiz.generated_at.strftime('%Y年%m月%d日 %H:%M') }}
+                </p>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="color: #7f8c8d; text-align: center; padding: 2rem;">この作業情報から生成されたクイズがありません。</p>
+        {% endif %}
+    </div>
+    
+    <div style="margin-top: 2rem;">
+        <a href="{{ url_for('admin.work_list') }}" class="btn btn-secondary" style="text-decoration: none; text-align: center;">一覧に戻る</a>
+    </div>
+</div>
+{% endblock %}
+
